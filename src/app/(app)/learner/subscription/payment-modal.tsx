@@ -194,8 +194,8 @@ export function PaymentModal({
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
               disabled={submitting}
             >
-              <option value="mtn">MTN Mobile Money</option>
               <option value="airtel">Airtel Money</option>
+              <option value="mtn">MTN Mobile Money</option>
             </Select>
           </div>
 
