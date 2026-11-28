@@ -211,7 +211,7 @@ export function PaymentModal({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(formatPhone(e.target.value))}
-                placeholder="772 123 456"
+                placeholder="752 123 456"
                 disabled={submitting || loadingPreview}
               />
             </div>
