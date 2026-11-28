@@ -1,11 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { Bookmark } from 'lucide-react'
 
 export function LearnerHeader({ bookmarkCount }: { bookmarkCount: number }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-bold sm:text-3xl">
           <span>Lessons</span>
@@ -17,23 +16,11 @@ export function LearnerHeader({ bookmarkCount }: { bookmarkCount: number }) {
 
       <Link
         href="/learner/bookmarks"
-        className="group inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold transition hover:-translate-y-0.5 hover:shadow-lg"
-        style={{
-          background:
-            'linear-gradient(135deg, color-mix(in srgb, var(--warning-border) 20%, transparent), transparent)',
-          borderColor:
-            'color-mix(in srgb, var(--warning-border) 40%, transparent)',
-          color: 'var(--brand-primary)',
-        }}
+        data-bookmark-count={bookmarkCount}
+        className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
       >
-        <Bookmark size={15} />
+        <i className="fa-regular fa-bookmark text-xs text-muted-foreground" aria-hidden="true" />
         <span>Library</span>
-        <span
-          className="rounded-full px-2 py-0.5 text-xs font-bold text-white"
-          style={{ backgroundColor: 'var(--brand-accent)' }}
-        >
-          {bookmarkCount}
-        </span>
       </Link>
     </div>
   )
