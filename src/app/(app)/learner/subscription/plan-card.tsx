@@ -84,21 +84,19 @@ export function PlanCard({
   const benefits: string[] = []
 
   if (tier === 'monthly') {
-    benefits.push('Full access to lessons')
-    benefits.push('Full access to homework')
+    benefits.push('Access to homework and lessons')
     benefits.push('Attempt quizzes')
     benefits.push('Parent analytics')
     benefits.push('Change class at any time')
-    benefits.push('Change profile picture')
+    benefits.push('Edit profile picture')
   }
 
   if (tier === 'termly') {
     benefits.push('Everything in Monthly')
     if (savings) benefits.push(`Save up to UGX ${fmtMoney(savings.amount)} (${savings.percent}%)`)
-    benefits.push('Review quiz results after an attempt')
+    benefits.push('Review quiz results')
     benefits.push('Submit homework')
-    benefits.push('Advanced analytics')
-    benefits.push('Customised AI recommendations')
+    benefits.push('AI and analytics')
   }
 
   if (tier === 'yearly') {
