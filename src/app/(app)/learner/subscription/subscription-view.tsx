@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'nextjs-toploader/app'
 import type { Payment, Subscription, SubscriptionPlan } from '@/types/subscription'
 import { PlanCard } from './plan-card'
@@ -22,23 +22,20 @@ export function SubscriptionView({
   const router = useRouter()
   const { showToast } = useToast()
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const carouselRef = useRef<HTMLDivElement>(null)
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([])
 
   const orderedPlans = useMemo(() => {
     return [...plans].sort((a, b) => a.price - b.price || a.duration_days - b.duration_days)
   }, [plans])
 
-  const recommendedId = useMemo(() => {
-    if (orderedPlans.length < 2) return null
-    return orderedPlans[Math.floor(orderedPlans.length / 2)].id
+  const recommendedIndex = useMemo(() => {
+    if (orderedPlans.length < 2) return -1
+    return Math.floor(orderedPlans.length / 2)
   }, [orderedPlans])
 
-  function handleSuccess() {
-    setSelectedPlan(null)
-    showToast('Payment confirmed! Your subscription is now active.', 'success', {
-      title: 'Subscription active',
-    })
-    router.refresh()
-  }
+  const recommendedId = recommendedIndex >= 0 ? orderedPlans[recommendedIndex].id : null
 
   const hasActiveSubscription = subscription?.status === 'active'
 
@@ -47,6 +44,68 @@ export function SubscriptionView({
       String(p.id) === subscription?.plan_type ||
       p.name.toLowerCase() === subscription?.plan_type?.toLowerCase()
   )
+
+  useEffect(() => {
+    if (orderedPlans.length === 0) return
+    const initial =
+      hasActiveSubscription && currentPlanIndex >= 0 && currentPlanIndex + 1 < orderedPlans.length
+        ? currentPlanIndex + 1
+        : recommendedIndex >= 0
+          ? recommendedIndex
+          : 0
+
+    setActiveIndex(initial)
+    requestAnimationFrame(() => {
+      const container = carouselRef.current
+      const card = cardRefs.current[initial]
+      if (container && card) {
+        container.scrollTo({
+          left: card.offsetLeft - container.offsetLeft,
+          behavior: 'auto',
+        })
+      }
+    })
+  }, [orderedPlans.length, hasActiveSubscription, currentPlanIndex, recommendedIndex])
+
+  function selectMobilePlan(index: number) {
+    setActiveIndex(index)
+    const container = carouselRef.current
+    const card = cardRefs.current[index]
+    if (container && card) {
+      container.scrollTo({
+        left: card.offsetLeft - container.offsetLeft,
+        behavior: 'smooth',
+      })
+    }
+  }
+
+  function handleCarouselScroll() {
+    const container = carouselRef.current
+    if (!container) return
+    const scrollCenter = container.scrollLeft + container.clientWidth / 2
+    let closest = 0
+    let minDistance = Infinity
+    cardRefs.current.forEach((el, idx) => {
+      if (!el) return
+      const cardCenter = el.offsetLeft - container.offsetLeft + el.offsetWidth / 2
+      const dist = Math.abs(scrollCenter - cardCenter)
+      if (dist < minDistance) {
+        minDistance = dist
+        closest = idx
+      }
+    })
+    if (closest !== activeIndex) {
+      setActiveIndex(closest)
+    }
+  }
+
+  function handleSuccess() {
+    setSelectedPlan(null)
+    showToast('Payment confirmed! Your subscription is now active.', 'success', {
+      title: 'Subscription active',
+    })
+    router.refresh()
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-3 py-6 sm:px-4 sm:py-10">
@@ -72,33 +131,128 @@ export function SubscriptionView({
           </p>
         </Card>
       ) : (
-        <div
-          id="plans"
-          className="grid grid-cols-1 gap-4 pt-2 sm:gap-6 md:grid-cols-2 lg:grid-cols-3"
-        >
-          {orderedPlans.map((plan, index) => {
-            const isCurrentPlan =
-              hasActiveSubscription &&
-              (String(plan.id) === subscription?.plan_type ||
-                plan.name.toLowerCase() === subscription?.plan_type?.toLowerCase())
+        <div id="plans" className="space-y-4">
+          {orderedPlans.length > 1 && (
+            <div className="md:hidden">
+              <div
+                role="tablist"
+                aria-label="Subscription plans"
+                className="grid rounded-full border border-border bg-muted/60 p-1"
+                style={{ gridTemplateColumns: `repeat(${orderedPlans.length}, minmax(0, 1fr))` }}
+              >
+                {orderedPlans.map((plan, index) => {
+                  const selected = index === activeIndex
+                  const isRecommended = plan.id === recommendedId
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => selectMobilePlan(index)}
+                      className={`relative flex items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold transition-all ${
+                        selected
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <span className="truncate">{plan.name}</span>
+                      {isRecommended && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: 'var(--brand-primary)' }}
+                          aria-label="Most popular"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
-            const isUpgrade =
-              hasActiveSubscription && currentPlanIndex >= 0 && index > currentPlanIndex
-            const showButton = !hasActiveSubscription || isUpgrade
+          <div
+            ref={carouselRef}
+            onScroll={handleCarouselScroll}
+            className="-mx-3 flex snap-x snap-mandatory gap-4 overflow-x-auto px-3 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden"
+          >
+            {orderedPlans.map((plan, index) => {
+              const isCurrentPlan =
+                hasActiveSubscription &&
+                (String(plan.id) === subscription?.plan_type ||
+                  plan.name.toLowerCase() === subscription?.plan_type?.toLowerCase())
 
-            return (
-              <PlanCard
-                key={plan.id}
-                plan={plan}
-                allPlans={orderedPlans}
-                recommended={plan.id === recommendedId}
-                isCurrentPlan={isCurrentPlan}
-                showButton={showButton}
-                buttonLabel={isUpgrade ? `Upgrade to ${plan.name}` : 'Select Plan'}
-                onSelect={() => setSelectedPlan(plan)}
-              />
-            )
-          })}
+              const isUpgrade =
+                hasActiveSubscription && currentPlanIndex >= 0 && index > currentPlanIndex
+              const showButton = !hasActiveSubscription || isUpgrade
+
+              return (
+                <div
+                  key={plan.id}
+                  ref={(el) => {
+                    cardRefs.current[index] = el
+                  }}
+                  className="w-[88%] max-w-sm shrink-0 snap-center first:ml-auto last:mr-auto"
+                >
+                  <PlanCard
+                    plan={plan}
+                    allPlans={orderedPlans}
+                    recommended={plan.id === recommendedId}
+                    isCurrentPlan={isCurrentPlan}
+                    showButton={showButton}
+                    buttonLabel={isUpgrade ? `Upgrade to ${plan.name}` : 'Select Plan'}
+                    onSelect={() => setSelectedPlan(plan)}
+                  />
+                </div>
+              )
+            })}
+          </div>
+
+          {orderedPlans.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 md:hidden">
+              {orderedPlans.map((plan, index) => {
+                const selected = index === activeIndex
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    aria-label={`View ${plan.name} plan`}
+                    onClick={() => selectMobilePlan(index)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      selected ? 'w-5' : 'w-1.5 bg-border'
+                    }`}
+                    style={selected ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+                  />
+                )
+              })}
+            </div>
+          )}
+
+          <div className="hidden pt-2 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            {orderedPlans.map((plan, index) => {
+              const isCurrentPlan =
+                hasActiveSubscription &&
+                (String(plan.id) === subscription?.plan_type ||
+                  plan.name.toLowerCase() === subscription?.plan_type?.toLowerCase())
+
+              const isUpgrade =
+                hasActiveSubscription && currentPlanIndex >= 0 && index > currentPlanIndex
+              const showButton = !hasActiveSubscription || isUpgrade
+
+              return (
+                <PlanCard
+                  key={plan.id}
+                  plan={plan}
+                  allPlans={orderedPlans}
+                  recommended={plan.id === recommendedId}
+                  isCurrentPlan={isCurrentPlan}
+                  showButton={showButton}
+                  buttonLabel={isUpgrade ? `Upgrade to ${plan.name}` : 'Select Plan'}
+                  onSelect={() => setSelectedPlan(plan)}
+                />
+              )
+            })}
+          </div>
         </div>
       )}
 
