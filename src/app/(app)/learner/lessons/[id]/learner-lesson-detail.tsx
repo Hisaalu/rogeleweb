@@ -29,7 +29,7 @@ import type { Lesson, LessonMaterial } from '@/types/lesson'
 const accentIcon = { color: 'var(--brand-accent)' } as const
 const accentBadgeStyle = {
   backgroundColor: 'var(--brand-accent)',
-  color: 'hsl(var(--primary-foreground))',
+  color: '#ffffff',
 } as const
 const downloadBadgeBg = {
   backgroundColor: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
