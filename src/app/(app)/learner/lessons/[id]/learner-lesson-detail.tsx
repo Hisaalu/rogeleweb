@@ -1,8 +1,11 @@
 'use client'
+
 import { useEffect, useState } from 'react'
 import {
   BookOpen,
   Bookmark,
+  Calendar,
+  Check,
   Clock,
   Download,
   Eye,
@@ -11,6 +14,7 @@ import {
   Loader2,
   Paperclip,
   Pencil,
+  Share2,
   User,
 } from 'lucide-react'
 import { getYoutubeId, formatNumber, formatDate } from '@/lib/utils'
@@ -23,15 +27,9 @@ import { Card } from '@/components/ui/card'
 import type { Lesson, LessonMaterial } from '@/types/lesson'
 
 const accentIcon = { color: 'var(--brand-accent)' } as const
-const bookmarkOn = {
+const accentBadgeStyle = {
   backgroundColor: 'var(--brand-accent)',
-  borderColor: 'var(--brand-accent)',
-  color: 'white',
-} as const
-const bookmarkOff = {
-  backgroundColor: 'hsl(var(--card))',
-  borderColor: 'hsl(var(--border))',
-  color: 'hsl(var(--muted-foreground))',
+  color: 'hsl(var(--primary-foreground))',
 } as const
 const downloadBadgeBg = {
   backgroundColor: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
@@ -57,6 +55,7 @@ export function LearnerLessonDetail({
   const { showToast } = useToast()
   const [bookmarked, setBookmarked] = useState(lesson.is_bookmarked)
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [gateOpen, setGateOpen] = useState(false)
 
   useEffect(() => {
@@ -66,6 +65,10 @@ export function LearnerLessonDetail({
   const youtubeId = getYoutubeId(lesson.video_url)
   const edited = isRealEdit(lesson.created_at, lesson.updated_at)
   const canDownload = gateReason === null
+
+  const bookmarkHintLabel = 'Save to Library'
+  const bookmarkButtonLabel = bookmarked ? 'Saved' : 'Save'
+  const shareActionLabel = copied ? 'Copied' : 'Share'
 
   async function handleBookmark() {
     if (busy) return
@@ -86,6 +89,41 @@ export function LearnerLessonDetail({
     }
   }
 
+  async function handleShare() {
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? new URL(`/learner/lessons/${lesson.id}`, window.location.origin).toString()
+        : `/learner/lessons/${lesson.id}`
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: lesson.title,
+          text: lesson.title,
+          url: shareUrl,
+        })
+        return
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        setCopied(true)
+        showToast('Lesson link copied to clipboard!', 'success')
+        setTimeout(() => setCopied(false), 2000)
+      } else {
+        showToast(shareUrl, 'info', { title: 'Copy lesson link' })
+      }
+    } catch {
+      showToast('Could not share lesson link!', 'error')
+    }
+  }
+
   function handleDownloadClick(e: React.MouseEvent) {
     if (!canDownload) {
       e.preventDefault()
@@ -93,30 +131,11 @@ export function LearnerLessonDetail({
     }
   }
 
-  const bookmarkLabel = bookmarked ? 'Remove from bookmarks' : 'Add to bookmarks'
-
   return (
     <>
       <PageHeader
         title="Lesson"
         fallbackHref="/learner/lessons"
-        action={
-          <button
-            type="button"
-            onClick={handleBookmark}
-            disabled={busy}
-            aria-label={bookmarkLabel}
-            title={bookmarkLabel}
-            style={bookmarked ? bookmarkOn : bookmarkOff}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-sm transition hover:scale-105 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-          >
-            {busy ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Bookmark size={15} fill={bookmarked ? 'currentColor' : 'none'} />
-            )}
-          </button>
-        }
       />
 
       <div className="mx-auto max-w-4xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
@@ -126,47 +145,115 @@ export function LearnerLessonDetail({
           </h1>
 
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-sm">
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <GraduationCap size={14} style={accentIcon} />
               {lesson.class_name ?? 'All Levels'}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <BookOpen size={14} style={accentIcon} />
               {lesson.subject_name ?? 'General'}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <User size={14} style={accentIcon} />
               Tr. {lesson.teacher_name ?? 'Rays of Grace'}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Eye size={14} style={accentIcon} />
-              {formatNumber(lesson.views)} views
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar size={14} style={accentIcon} />
+              {formatDate(lesson.created_at)}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Paperclip size={14} style={accentIcon} />
-              {lesson.materials_count} file
-              {lesson.materials_count === 1 ? '' : 's'}
-            </span>
-            {lesson.duration ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock size={14} style={accentIcon} />
-                {lesson.duration} min
+            {edited && lesson.updated_at ? (
+              <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
+                <Pencil size={13} />
+                Updated {formatDate(lesson.updated_at)}
               </span>
             ) : null}
           </div>
 
-          <p className="mt-2 text-xs text-muted-foreground">
-            Published {formatDate(lesson.created_at)}
-            {edited && lesson.updated_at ? (
-              <>
-                {' · '}
-                <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
-                  <Pencil size={12} />
-                  Updated {formatDate(lesson.updated_at)}
-                </span>
-              </>
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:gap-4 sm:text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <Eye size={14} style={accentIcon} />
+              <span>{formatNumber(lesson.views)}</span>
+              <span className="hidden sm:inline">
+                view{lesson.views === 1 ? '' : 's'}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Paperclip size={14} style={accentIcon} />
+              <span>{lesson.materials_count}</span>
+              <span className="hidden sm:inline">
+                file{lesson.materials_count === 1 ? '' : 's'}
+              </span>
+            </span>
+            {lesson.duration ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={14} style={accentIcon} />
+                {lesson.duration} min
+              </span>
             ) : null}
-          </p>
+
+            <div className="relative">
+              {!bookmarked ? (
+                <span
+                  aria-hidden="true"
+                  style={accentBadgeStyle}
+                  className="pointer-events-none absolute -top-7 left-1/2 z-10 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none shadow-sm"
+                >
+                  {bookmarkHintLabel}
+                  <span
+                    style={{ backgroundColor: 'var(--brand-accent)' }}
+                    className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45"
+                  />
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleBookmark}
+                disabled={busy}
+                aria-label={bookmarkButtonLabel}
+                title={bookmarkButtonLabel}
+                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-50"
+              >
+                {busy ? (
+                  <Loader2 size={14} className="animate-spin" style={accentIcon} />
+                ) : (
+                  <Bookmark
+                    size={14}
+                    style={accentIcon}
+                    fill={bookmarked ? 'currentColor' : 'none'}
+                  />
+                )}
+                <span className="hidden sm:inline">{bookmarkButtonLabel}</span>
+              </button>
+            </div>
+
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                style={accentBadgeStyle}
+                className="pointer-events-none absolute -top-7 left-1/2 z-10 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none shadow-sm"
+              >
+                {shareActionLabel}
+                <span
+                  style={{ backgroundColor: 'var(--brand-accent)' }}
+                  className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45"
+                />
+              </span>
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label={`Share ${lesson.title}`}
+                title={shareActionLabel}
+                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
+              >
+                {copied ? (
+                  <Check size={14} style={{ color: 'var(--success-fg)' }} />
+                ) : (
+                  <Share2 size={14} style={accentIcon} />
+                )}
+                <span className="hidden sm:inline">{shareActionLabel}</span>
+              </button>
+            </div>
+          </div>
         </Card>
 
         {youtubeId ? (

@@ -146,9 +146,9 @@ export function TeacherQuizzesView({
                 <p className="mb-4 line-clamp-2 text-sm text-muted-foreground">{quiz.description ?? 'No description provided.'}</p>
 
                 <div className="mb-5 flex flex-wrap gap-x-4 gap-y-2 border-y border-border py-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><HelpCircle size={13} style={{ color: 'var(--brand-accent)' }} /> {quiz.question_count ?? 0} questions</span>
+                  <span className="flex items-center gap-1"><HelpCircle size={13} style={{ color: 'var(--brand-accent)' }} /> {quiz.question_count ?? 0} qns</span>
                   <span className="flex items-center gap-1"><Users size={13} style={{ color: 'var(--brand-accent)' }} /> {quiz.attempt_count ?? 0} attempts</span>
-                  <span className="flex items-center gap-1"><Trophy size={13} style={{ color: 'var(--brand-accent)' }} /> {quiz.passing_score ?? 50}% pass</span>
+                  <span className="flex items-center gap-1"><Trophy size={13} style={{ color: 'var(--brand-accent)' }} /> {quiz.passing_score ?? 50}%</span>
                   {endDate ? (
                     <span className="flex items-center gap-1 font-medium" style={{ color: isExpired ? 'var(--danger-fg)' : 'var(--success-fg)' }}>
                       {isExpired ? <CalendarX size={13} /> : <CalendarCheck size={13} />} {new Date(endDate).toLocaleDateString()}

@@ -188,13 +188,13 @@ export async function TermsContent() {
         <section id="termination" className="scroll-mt-24 space-y-4">
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">7. Termination</h2>
           <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            You can request to delete your account at any time through your{' '}
+            You can request to delete your account at any time through the{' '}
             <Link
               href="/learner/profile"
               className="font-semibold hover:underline"
               style={{ color: 'var(--brand-primary)' }}
             >
-              profile settings
+              settings and privacy tab
             </Link>
             . We reserve the right to suspend or terminate your account if you violate these
             terms, engage in fraudulent activity, or misuse the platform.
