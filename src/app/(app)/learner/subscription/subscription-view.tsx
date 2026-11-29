@@ -111,7 +111,7 @@ export function SubscriptionView({
     <div className="mx-auto max-w-6xl space-y-6 px-3 py-6 sm:px-4 sm:py-10">
       <div className="text-center">
         <h1 className="text-xl font-bold sm:text-2xl lg:text-3xl">
-          One subscription. Access to everything
+          Subscribe to access everything
         </h1>
       </div>
 
