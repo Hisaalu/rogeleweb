@@ -2,7 +2,6 @@
 
 import { memo } from 'react'
 import { CheckCircle2 } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { Subscription, SubscriptionPlan } from '@/types/subscription'
 
@@ -11,7 +10,7 @@ function formatDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', {
     year: 'numeric',
-    month: 'long',
+    month: 'short',
     day: 'numeric',
   })
 }
@@ -40,40 +39,46 @@ export const ActiveBanner = memo(function ActiveBanner({
   const nextPlan = currentIndex >= 0 ? plans[currentIndex + 1] : undefined
 
   return (
-    <Card
-      className="flex flex-col items-start gap-4 border-2 p-5 sm:flex-row sm:items-center sm:gap-5"
+    <div
+      className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 sm:px-4 sm:py-3"
       style={{
         backgroundColor: 'var(--success-bg)',
         borderColor: 'var(--success-border)',
       }}
     >
-      <div
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white"
-        style={{ backgroundColor: 'var(--success-border)' }}
-      >
-        <CheckCircle2 size={24} />
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <CheckCircle2
+          size={18}
+          className="shrink-0"
+          style={{ color: 'var(--success-border)' }}
+        />
+        <div className="min-w-0">
+          <p
+            className="truncate text-sm font-semibold leading-tight"
+            style={{ color: 'var(--success-fg)' }}
+          >
+            {planName} Plan
+          </p>
+          <p
+            className="truncate text-xs opacity-90"
+            style={{ color: 'var(--success-fg)' }}
+          >
+            Valid until {formatDate(subscription.end_date)}
+          </p>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <h3
-          className="text-base font-bold sm:text-lg"
-          style={{ color: 'var(--success-fg)' }}
-        >
-          You&apos;re on the {planName} Plan!
-        </h3>
-        <p className="text-sm" style={{ color: 'var(--success-fg)' }}>
-          Valid until {formatDate(subscription.end_date)}
-        </p>
-      </div>
+
       {nextPlan && onUpgrade && (
         <Button
           type="button"
+          size="sm"
           variant="primary"
-          className="shrink-0"
+          className="h-8 shrink-0 px-3 text-xs"
           onClick={() => onUpgrade(nextPlan)}
         >
           Upgrade to {nextPlan.name}
         </Button>
       )}
-    </Card>
+    </div>
   )
 })
