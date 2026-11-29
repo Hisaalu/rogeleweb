@@ -10,6 +10,29 @@ import { ActiveBanner } from './active-banner'
 import { useToast } from '@/components/ui/toast-provider'
 import { Card } from '@/components/ui/card'
 
+function tierForPlan(plan: SubscriptionPlan): 'monthly' | 'termly' | 'yearly' {
+  const lower = plan.name.toLowerCase()
+  if (lower === 'monthly' || lower === 'termly' || lower === 'yearly') {
+    return lower
+  }
+  if (plan.duration_days <= 31) return 'monthly'
+  if (plan.duration_days <= 100) return 'termly'
+  return 'yearly'
+}
+
+function matchesSubscriptionPlan(
+  plan: SubscriptionPlan,
+  planType: string | null | undefined,
+): boolean {
+  if (!planType) return false
+  const normalized = planType.toLowerCase()
+  return (
+    String(plan.id) === planType ||
+    plan.name.toLowerCase() === normalized ||
+    tierForPlan(plan) === normalized
+  )
+}
+
 export function SubscriptionView({
   plans,
   subscription,
@@ -39,10 +62,8 @@ export function SubscriptionView({
 
   const hasActiveSubscription = subscription?.status === 'active'
 
-  const currentPlanIndex = orderedPlans.findIndex(
-    (p) =>
-      String(p.id) === subscription?.plan_type ||
-      p.name.toLowerCase() === subscription?.plan_type?.toLowerCase()
+  const currentPlanIndex = orderedPlans.findIndex((p) =>
+    matchesSubscriptionPlan(p, subscription?.plan_type),
   )
 
   useEffect(() => {
@@ -178,8 +199,7 @@ export function SubscriptionView({
             {orderedPlans.map((plan, index) => {
               const isCurrentPlan =
                 hasActiveSubscription &&
-                (String(plan.id) === subscription?.plan_type ||
-                  plan.name.toLowerCase() === subscription?.plan_type?.toLowerCase())
+                matchesSubscriptionPlan(plan, subscription?.plan_type)
 
               const isUpgrade =
                 hasActiveSubscription && currentPlanIndex >= 0 && index > currentPlanIndex
@@ -231,8 +251,7 @@ export function SubscriptionView({
             {orderedPlans.map((plan, index) => {
               const isCurrentPlan =
                 hasActiveSubscription &&
-                (String(plan.id) === subscription?.plan_type ||
-                  plan.name.toLowerCase() === subscription?.plan_type?.toLowerCase())
+                matchesSubscriptionPlan(plan, subscription?.plan_type)
 
               const isUpgrade =
                 hasActiveSubscription && currentPlanIndex >= 0 && index > currentPlanIndex

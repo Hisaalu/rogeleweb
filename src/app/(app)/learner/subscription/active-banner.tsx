@@ -15,6 +15,29 @@ function formatDate(iso: string): string {
   })
 }
 
+function tierForPlan(plan: SubscriptionPlan): 'monthly' | 'termly' | 'yearly' {
+  const lower = plan.name.toLowerCase()
+  if (lower === 'monthly' || lower === 'termly' || lower === 'yearly') {
+    return lower
+  }
+  if (plan.duration_days <= 31) return 'monthly'
+  if (plan.duration_days <= 100) return 'termly'
+  return 'yearly'
+}
+
+function matchesSubscriptionPlan(
+  plan: SubscriptionPlan,
+  planType: string | null | undefined,
+): boolean {
+  if (!planType) return false
+  const normalized = planType.toLowerCase()
+  return (
+    String(plan.id) === planType ||
+    plan.name.toLowerCase() === normalized ||
+    tierForPlan(plan) === normalized
+  )
+}
+
 export const ActiveBanner = memo(function ActiveBanner({
   subscription,
   plans,
@@ -24,18 +47,11 @@ export const ActiveBanner = memo(function ActiveBanner({
   plans: SubscriptionPlan[]
   onUpgrade?: (plan: SubscriptionPlan) => void
 }) {
-  const currentPlan = plans.find(
-    (p) =>
-      String(p.id) === subscription.plan_type ||
-      p.name.toLowerCase() === subscription.plan_type?.toLowerCase()
+  const currentIndex = plans.findIndex((p) =>
+    matchesSubscriptionPlan(p, subscription.plan_type),
   )
+  const currentPlan = currentIndex >= 0 ? plans[currentIndex] : undefined
   const planName = currentPlan?.name ?? subscription.plan_type ?? 'Subscription'
-
-  const currentIndex = plans.findIndex(
-    (p) =>
-      String(p.id) === subscription.plan_type ||
-      p.name.toLowerCase() === subscription.plan_type?.toLowerCase()
-  )
   const nextPlan = currentIndex >= 0 ? plans[currentIndex + 1] : undefined
 
   return (
