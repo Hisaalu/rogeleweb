@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Header } from './header'
 import { Sidebar } from './sidebar'
 import { MobileMenu } from './mobile-menu'
+import { LiquidGlassBottomNav } from './liquid-glass-bottom-nav'
 import { PageHeaderProvider, usePageHeader } from './page-header-context'
 import { PageHeaderBar } from './page-header'
 import type { SessionUser } from '@/lib/auth'
@@ -50,10 +51,12 @@ function ShellBody({
           />
         )}
 
-        <main className="min-w-0">
+        <main className="min-w-0 pb-20 sm:pb-24 lg:pb-0">
           {children}
         </main>
       </div>
+
+      <LiquidGlassBottomNav user={user} />
     </div>
   )
 }
