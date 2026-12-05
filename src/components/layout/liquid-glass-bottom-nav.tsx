@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
   BookOpen,
@@ -19,7 +19,7 @@ import type { SessionUser } from '@/lib/auth'
 export interface BottomNavDestination {
   key: 'dashboard' | 'lessons' | 'quizzes' | 'homework' | 'notifications'
   label: string
-  href?: string
+  href: string
   icon: LucideIcon
 }
 
@@ -35,11 +35,15 @@ const DEFAULT_SCROLL_CONFIG: LiquidGlassScrollConfig = {
   hideDelayMs: 0,
 }
 
+const DEFAULT_NOTIFICATIONS_HREF = '/notifications'
 const UNREAD_POLL_MS = 30_000
 const UNREAD_STALE_MS = 10_000
 const UNREAD_BADGE_CAP = 99
 
-function resolveDestinations(role: SessionUser['role']): BottomNavDestination[] {
+function resolveDestinations(
+  role: SessionUser['role'],
+  notificationsHref: string,
+): BottomNavDestination[] {
   const prefix = role === 'teacher' ? '/teacher' : '/learner'
   return [
     {
@@ -69,27 +73,26 @@ function resolveDestinations(role: SessionUser['role']): BottomNavDestination[] 
     {
       key: 'notifications',
       label: 'Notifications',
+      href: notificationsHref,
       icon: Bell,
     },
   ]
 }
 
-function isDestinationActive(pathname: string, href?: string): boolean {
-  if (!href) return false
+function isDestinationActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
   user,
-  onOpenNotifications,
+  notificationsHref = DEFAULT_NOTIFICATIONS_HREF,
   scrollConfig = DEFAULT_SCROLL_CONFIG,
 }: {
   user: SessionUser
-  onOpenNotifications?: () => void
+  notificationsHref?: string
   scrollConfig?: LiquidGlassScrollConfig
 }) {
   const pathname = usePathname()
-  const router = useRouter()
   const [hidden, setHidden] = useState(false)
   const [activeKey, setActiveKey] = useState<BottomNavDestination['key'] | null>(null)
   const [pressedKey, setPressedKey] = useState<BottomNavDestination['key'] | null>(null)
@@ -100,7 +103,10 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollContainerRef = useRef<EventTarget | null>(null)
 
-  const destinations = useMemo(() => resolveDestinations(user.role), [user.role])
+  const destinations = useMemo(
+    () => resolveDestinations(user.role, notificationsHref),
+    [user.role, notificationsHref],
+  )
 
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
@@ -215,24 +221,6 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
     return destinations.findIndex((d) => isDestinationActive(pathname, d.href))
   }, [activeKey, destinations, pathname])
 
-  function handleDestinationSelect(item: BottomNavDestination) {
-    setActiveKey(item.key)
-    if (item.key === 'notifications') {
-      if (onOpenNotifications) {
-        onOpenNotifications()
-        return
-      }
-      const bellButton = document.querySelector<HTMLButtonElement>(
-        'button[aria-label="Notifications"]',
-      )
-      bellButton?.click()
-      return
-    }
-    if (item.href) {
-      router.push(item.href)
-    }
-  }
-
   return (
     <nav
       aria-label="Primary mobile navigation"
@@ -294,8 +282,23 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
             const isSelected = activeKey ? activeKey === item.key : isRouteActive
             const showBadge = item.key === 'notifications' && unreadCount > 0
 
-            const content = (
-              <>
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                onPointerDown={() => setPressedKey(item.key)}
+                onPointerUp={() => setPressedKey(null)}
+                onPointerCancel={() => setPressedKey(null)}
+                onClick={() => setActiveKey(item.key)}
+                aria-current={isRouteActive ? 'page' : undefined}
+                aria-label={item.label}
+                title={item.label}
+                className={cn(
+                  'group relative z-10 flex h-11 min-w-0 items-center justify-center rounded-full',
+                  'transition-transform duration-150 active:scale-95 motion-reduce:transition-none',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                )}
+              >
                 <span className="relative z-10 flex items-center justify-center">
                   <Icon
                     size={20}
@@ -323,48 +326,7 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
                 </span>
 
                 <span className="sr-only">{item.label}</span>
-              </>
-            )
-
-            const sharedClassName = cn(
-              'group relative z-10 flex h-11 min-w-0 items-center justify-center rounded-full',
-              'transition-transform duration-150 active:scale-95 motion-reduce:transition-none',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            )
-
-            if (item.href) {
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  onPointerDown={() => setPressedKey(item.key)}
-                  onPointerUp={() => setPressedKey(null)}
-                  onPointerCancel={() => setPressedKey(null)}
-                  onClick={() => setActiveKey(item.key)}
-                  aria-current={isRouteActive ? 'page' : undefined}
-                  aria-label={item.label}
-                  title={item.label}
-                  className={sharedClassName}
-                >
-                  {content}
-                </Link>
-              )
-            }
-
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onPointerDown={() => setPressedKey(item.key)}
-                onPointerUp={() => setPressedKey(null)}
-                onPointerCancel={() => setPressedKey(null)}
-                onClick={() => handleDestinationSelect(item)}
-                aria-label={item.label}
-                title={item.label}
-                className={sharedClassName}
-              >
-                {content}
-              </button>
+              </Link>
             )
           })}
         </div>
