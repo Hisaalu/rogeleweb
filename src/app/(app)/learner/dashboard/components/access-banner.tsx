@@ -77,7 +77,7 @@ export function AccessBanner({
             <span className="text-xs" style={{ color: c.accent }}>
               • Up to{' '}
               {new Date(endDate).toLocaleDateString('en-US', {
-                month: 'short',
+                month: 'long',
                 day: 'numeric',
                 year: 'numeric',
               })}
