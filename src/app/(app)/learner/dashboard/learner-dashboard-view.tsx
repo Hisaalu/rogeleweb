@@ -114,41 +114,41 @@ export function LearnerDashboardView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-8">
       <Card className="p-5 sm:p-7">
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Card
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
-                color: 'var(--brand-primary)',
-              }}
-            >
-              <GraduationCap size={14} />
-              <span>{className}</span>
-            </Card>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Welcome back, {firstName}!
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Manage lessons, quizzes, homework, deadlines, and class activities.
+            </p>
+          </div>
 
-            <Card className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:flex-nowrap sm:shrink-0 sm:self-auto">
+            <Card className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-muted-foreground sm:text-sm">
               <Calendar size={14} className="shrink-0" style={primaryIcon} />
               <span className="whitespace-nowrap">{today}</span>
             </Card>
-          </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Welcome back, {firstName}!
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Manage lessons, quizzes, homework, deadlines, and class activities.
-              </p>
-            </div>
-
-            <Link href="/learner/profile" className="self-start sm:shrink-0 sm:self-auto">
-              <Card className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:text-sm">
-                <span>Change class and photo</span>
-                <ArrowUpRight size={15} style={accentIcon} />
+            <div className="flex w-full items-center gap-2.5 sm:w-auto">
+              <Card
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
+                  color: 'var(--brand-primary)',
+                }}
+              >
+                <GraduationCap size={14} />
+                <span>{className}</span>
               </Card>
-            </Link>
+
+              <Link href="/learner/profile">
+                <Card className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:text-sm">
+                  <span>Change class & photo</span>
+                  <ArrowUpRight size={15} style={accentIcon} />
+                </Card>
+              </Link>
+            </div>
           </div>
         </div>
       </Card>
@@ -265,6 +265,7 @@ export function LearnerDashboardView({
                 : 'Subscribe to access lessons'
             }
             locked={!hasAccess}
+            variant="outline"
           />
           <NavCard
             href={hasAccess ? '/learner/quizzes' : '#'}
@@ -272,6 +273,7 @@ export function LearnerDashboardView({
             title="Practice Quizzes"
             description={!hasAccess ? 'Subscribe to access quizzes' : quizDescription}
             locked={!hasAccess}
+            variant="outline"
           />
           <NavCard
             href="/learner/subscription"
