@@ -52,12 +52,6 @@ export function LearnerDashboardView({
 
   const firstName = profile?.first_name?.trim() || 'Learner'
   const className = profile?.class_name?.trim() || 'Unassigned'
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
 
   const hasActiveSubscription = subscription?.status === 'active'
   const isInTrial =
@@ -136,11 +130,6 @@ export function LearnerDashboardView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start sm:flex-nowrap sm:shrink-0 sm:self-auto">
-            <Card className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-muted-foreground sm:text-sm">
-              <Calendar size={14} className="shrink-0" style={primaryIcon} />
-              <span className="whitespace-nowrap">{today}</span>
-            </Card>
-
             <div className="flex w-full items-center gap-2.5 sm:w-auto">
               <Card
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
