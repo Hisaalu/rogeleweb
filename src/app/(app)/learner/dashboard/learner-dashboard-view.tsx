@@ -193,7 +193,7 @@ export function LearnerDashboardView({
                   style={{ color: 'hsl(var(--primary-foreground))' }}
                 />
               </div>
-              <div className="flex-1">
+              <div className="min-w-[200px] flex-1">
                 <p className="font-semibold" style={{ color: 'var(--warning-fg)' }}>
                   Free Trial: {trial.days_remaining} day
                   {trial.days_remaining === 1 ? '' : 's'} remaining
@@ -219,7 +219,7 @@ export function LearnerDashboardView({
               )}
             </div>
 
-            <div className="mt-4">
+            <div className="mt-3.5">
               <div
                 className="mb-1 flex justify-between text-xs font-medium"
                 style={{ color: 'var(--warning-fg)' }}
@@ -247,13 +247,15 @@ export function LearnerDashboardView({
         )}
 
         {!hasAccess && (
-          <AccessBanner
-            variant="expired"
-            title="Trial or Subscription Ended"
-            description="Subscribe to a plan to continue accessing lessons, quizzes, and full learning features."
-            actionLabel="Subscribe Now"
-            actionHref="/learner/subscription"
-          />
+          <div className="w-full">
+            <AccessBanner
+              variant="expired"
+              title="Trial or Subscription Ended"
+              description="Subscribe to a plan to continue accessing lessons, quizzes, and full learning features."
+              actionLabel="Subscribe Now"
+              actionHref="/learner/subscription"
+            />
+          </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
