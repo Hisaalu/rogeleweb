@@ -20,7 +20,7 @@ export function NavCard({
   variant?: 'filled' | 'outline'
 }) {
   const baseClasses =
-    'group flex h-full flex-col justify-between rounded-2xl p-5 transition-all duration-200 sm:p-6'
+    'group flex h-full flex-col justify-between rounded-sm p-5 transition-all duration-200 sm:p-6'
 
   const stateClasses = locked
     ? 'cursor-not-allowed opacity-80'

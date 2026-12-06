@@ -52,6 +52,12 @@ export function LearnerDashboardView({
 
   const firstName = profile?.first_name?.trim() || 'Learner'
   const className = profile?.class_name?.trim() || 'Unassigned'
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
 
   const hasActiveSubscription = subscription?.status === 'active'
   const isInTrial =
@@ -107,11 +113,11 @@ export function LearnerDashboardView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-8">
-      <Card className="rounded-2xl p-5 sm:p-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <div
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+      <Card className="p-5 sm:p-7">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Card
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
                 color: 'var(--brand-primary)',
@@ -119,34 +125,41 @@ export function LearnerDashboardView({
             >
               <GraduationCap size={14} />
               <span>{className}</span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Welcome back, {firstName}!
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage lessons, quizzes, homework, deadlines, and class activities.
-            </p>
+            </Card>
+
+            <Card className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm">
+              <Calendar size={14} className="shrink-0" style={primaryIcon} />
+              <span className="whitespace-nowrap">{today}</span>
+            </Card>
           </div>
 
-          <Link
-            href="/learner/profile"
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:self-center sm:text-sm"
-          >
-            <span>Change class and photo</span>
-            <ArrowUpRight size={15} style={accentIcon} />
-          </Link>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Welcome back, {firstName}!
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Manage lessons, quizzes, homework, deadlines, and class activities.
+              </p>
+            </div>
+
+            <Link href="/learner/profile" className="self-start sm:shrink-0 sm:self-auto">
+              <Card className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:text-sm">
+                <span>Change class and photo</span>
+                <ArrowUpRight size={15} style={accentIcon} />
+              </Card>
+            </Link>
+          </div>
         </div>
       </Card>
 
       <section aria-labelledby="dashboard-overview-heading" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2
-            id="dashboard-overview-heading"
-            className="text-base font-bold text-foreground sm:text-lg"
-          >
-            Overview
-          </h2>
-        </div>
+        <h2
+          id="dashboard-overview-heading"
+          className="text-base font-bold text-foreground sm:text-lg"
+        >
+          Overview
+        </h2>
 
         {hasActiveSubscription && subscription && (
           <AccessBanner
@@ -162,8 +175,8 @@ export function LearnerDashboardView({
         )}
 
         {isInTrial && trial && (
-          <div
-            className="rounded-xl border border-border border-l-4 p-4 sm:p-5"
+          <Card
+            className="border-l-4 p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--warning-bg)',
               borderLeftColor: 'var(--warning-border)',
@@ -174,9 +187,12 @@ export function LearnerDashboardView({
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
                 style={{ backgroundColor: 'var(--warning-border)' }}
               >
-                <Clock size={20} className="text-white" />
+                <Clock
+                  size={20}
+                  style={{ color: 'hsl(var(--primary-foreground))' }}
+                />
               </div>
-              <div className="min-w-[200px] flex-1">
+              <div className="flex-1">
                 <p className="font-semibold" style={{ color: 'var(--warning-fg)' }}>
                   Free Trial: {trial.days_remaining} day
                   {trial.days_remaining === 1 ? '' : 's'} remaining
@@ -187,7 +203,7 @@ export function LearnerDashboardView({
                 {trial.end_date && (
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--warning-accent)' }}>
                     Ends on{' '}
-                    {new Date(trial.end_date).toLocaleDateString('en-US', {
+                    {new Date(trial.end_date).toLocaleDateString(undefined, {
                       month: 'long',
                       day: 'numeric',
                       year: 'numeric',
@@ -212,7 +228,9 @@ export function LearnerDashboardView({
               </div>
               <div
                 className="h-2.5 w-full overflow-hidden rounded-full"
-                style={{ backgroundColor: 'color-mix(in srgb, var(--warning-border) 22%, transparent)' }}
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--warning-border) 22%, transparent)',
+                }}
               >
                 <div
                   className="h-full rounded-full transition-all duration-500 ease-out"
@@ -223,7 +241,7 @@ export function LearnerDashboardView({
                 />
               </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {!hasAccess && (
@@ -237,38 +255,38 @@ export function LearnerDashboardView({
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  <NavCard
-    href={hasAccess ? '/learner/lessons' : '#'}
-    icon={<BookOpen size={26} />}
-    title="Learning Materials"
-    description={
-      hasAccess
-        ? 'Access all lessons and resources'
-        : 'Subscribe to access lessons'
-    }
-    locked={!hasAccess}
-  />
-  <NavCard
-    href={hasAccess ? '/learner/quizzes' : '#'}
-    icon={<HelpCircle size={26} />}
-    title="Practice Quizzes"
-    description={!hasAccess ? 'Subscribe to access quizzes' : quizDescription}
-    locked={!hasAccess}
-  />
-  <NavCard
-    href="/learner/subscription"
-    icon={<CreditCard size={24} />}
-    title="Subscription"
-    description={
-      hasActiveSubscription
-        ? 'Manage your subscription'
-        : isInTrial
-          ? 'Upgrade to premium'
-          : 'Subscribe to continue'
-    }
-    variant="outline"
-  />
-</div>
+          <NavCard
+            href={hasAccess ? '/learner/lessons' : '#'}
+            icon={<BookOpen size={26} />}
+            title="Learning Materials"
+            description={
+              hasAccess
+                ? 'Access all lessons and resources'
+                : 'Subscribe to access lessons'
+            }
+            locked={!hasAccess}
+          />
+          <NavCard
+            href={hasAccess ? '/learner/quizzes' : '#'}
+            icon={<HelpCircle size={26} />}
+            title="Practice Quizzes"
+            description={!hasAccess ? 'Subscribe to access quizzes' : quizDescription}
+            locked={!hasAccess}
+          />
+          <NavCard
+            href="/learner/subscription"
+            icon={<CreditCard size={24} />}
+            title="Subscription"
+            description={
+              hasActiveSubscription
+                ? 'Manage your subscription'
+                : isInTrial
+                  ? 'Upgrade to premium'
+                  : 'Subscribe to continue'
+            }
+            variant="outline"
+          />
+        </div>
       </section>
 
       <section aria-labelledby="dashboard-calendar-heading" className="space-y-3">
@@ -282,13 +300,13 @@ export function LearnerDashboardView({
           </h2>
         </div>
 
-        <Card className="grid grid-cols-1 gap-6 rounded-2xl p-4 sm:p-6 lg:grid-cols-2">
+        <Card className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-2">
           <EventCalendar
             events={events}
             selectedDate={selectedDate}
             onDaySelect={setSelectedDate}
           />
-          <div className="lg:max-h-[480px] lg:overflow-y-auto lg:pr-1">
+          <div className="lg:overflow-y-auto lg:pr-1">
             <EventFeed
               events={events}
               selectedDate={selectedDate}

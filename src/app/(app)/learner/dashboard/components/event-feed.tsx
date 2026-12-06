@@ -5,7 +5,7 @@ import { Clock, X, HelpCircle, ClipboardList } from 'lucide-react'
 import type { CalendarEvent } from '@/types/dashboard'
 
 function monthShort(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short' }).toUpperCase()
 }
 
 function dayNum(iso: string): string {
@@ -34,7 +34,7 @@ export function EventFeed({
   )
 
   const headerLabel = selectedDate
-    ? `Events on ${new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
+    ? `Events on ${new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -61,7 +61,7 @@ export function EventFeed({
       </div>
 
       {sorted.length === 0 ? (
-        <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center sm:h-auto sm:min-h-[240px]">
+        <div className="flex min-h-60 items-center justify-center rounded-sm border border-dashed border-border bg-muted/30 p-6 text-center">
           <p className="text-sm italic text-muted-foreground">
             {selectedDate
               ? 'No events scheduled for this date.'
@@ -69,7 +69,7 @@ export function EventFeed({
           </p>
         </div>
       ) : (
-        <div className="h-[320px] overflow-y-auto pr-2 sm:h-auto sm:flex-1">
+        <div className="max-h-80 overflow-y-auto pr-2 sm:max-h-none sm:flex-1">
           <div className="flex flex-col gap-2.5 sm:gap-3">
             {sorted.map((e) => {
               const isQuiz = e.type === 'quiz'
@@ -77,11 +77,11 @@ export function EventFeed({
                 <Link
                   key={e.id}
                   href={e.url || '#'}
-                  className="group flex w-full gap-3 rounded-xl border border-border bg-card p-3 transition-all hover:border-brand-accent hover:shadow-md"
+                  className="group flex w-full gap-3 rounded-sm border border-border bg-card p-3 transition-all hover:border-brand-accent hover:shadow-md"
                   style={{ borderLeft: '4px solid var(--brand-accent)' }}
                 >
                   <div
-                    className="flex min-w-[50px] shrink-0 flex-col items-center justify-center rounded-lg px-1.5 py-1 sm:min-w-[54px] sm:px-2 sm:py-1.5"
+                    className="flex w-14 shrink-0 flex-col items-center justify-center rounded-sm px-2 py-1.5"
                     style={{
                       backgroundColor: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
                     }}
@@ -102,17 +102,24 @@ export function EventFeed({
                       {e.time}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="inline-block rounded bg-muted px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-muted-foreground sm:px-2 sm:text-[10px]">
+                      <span className="inline-block rounded-sm bg-muted px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-muted-foreground sm:px-2 sm:text-[10px]">
                         {e.subject ?? 'General'}
                       </span>
-                      
+
                       {e.type && (
-                        <span 
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium tracking-wide sm:px-2 sm:text-[10px]"
+                        <span
+                          className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[9px] font-medium tracking-wide sm:px-2 sm:text-[10px]"
                           style={
-                            isQuiz 
-                              ? { backgroundColor: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)', color: 'var(--brand-primary)' }
-                              : { backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }
+                            isQuiz
+                              ? {
+                                  backgroundColor:
+                                    'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
+                                  color: 'var(--brand-primary)',
+                                }
+                              : {
+                                  backgroundColor: 'var(--muted)',
+                                  color: 'var(--muted-foreground)',
+                                }
                           }
                         >
                           {isQuiz ? <HelpCircle size={10} /> : <ClipboardList size={10} />}

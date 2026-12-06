@@ -80,7 +80,7 @@ export function EventCalendar({
             type="button"
             onClick={() => changeMonth(-1)}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-brand-accent hover:text-brand-accent sm:h-8 sm:w-8"
+            className="flex h-7 w-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition hover:border-brand-accent hover:text-brand-accent sm:h-8 sm:w-8"
           >
             <ChevronLeft size={14} className="sm:size-4" />
           </button>
@@ -88,7 +88,7 @@ export function EventCalendar({
             type="button"
             onClick={() => changeMonth(1)}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-brand-accent hover:text-brand-accent sm:h-8 sm:w-8"
+            className="flex h-7 w-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition hover:border-brand-accent hover:text-brand-accent sm:h-8 sm:w-8"
           >
             <ChevronRight size={14} className="sm:size-4" />
           </button>
@@ -104,9 +104,9 @@ export function EventCalendar({
       <div className="grid w-full grid-cols-7 gap-0.5 sm:gap-1.5">
         {cells.map((cell, i) => {
           if (!cell.day || !cell.key) {
-            return <div key={i} className="min-h-[34px] w-full sm:min-h-[40px]" />
+            return <div key={i} className="h-9 w-full sm:h-10" />
           }
-          
+
           const dayEvents = eventsByDate.get(cell.key) ?? []
           const hasEvents = dayEvents.length > 0
           const isToday = cell.key === toKey(today)
@@ -127,7 +127,7 @@ export function EventCalendar({
 
           if (isToday) {
             style.backgroundColor = 'var(--brand-primary)'
-            style.color = 'white'
+            style.color = 'hsl(var(--primary-foreground))'
             style.fontWeight = 700
             style.border = '1px solid var(--brand-primary)'
           }
@@ -144,7 +144,7 @@ export function EventCalendar({
               onClick={() => handleDayClick(cell.key!, dayEvents)}
               disabled={!hasEvents}
               aria-pressed={isSelected}
-              className="group relative flex min-h-[34px] w-full items-center justify-center rounded-md text-[11px] transition-transform hover:scale-105 sm:min-h-[40px] sm:rounded-lg sm:text-sm"
+              className="group relative flex h-9 w-full items-center justify-center rounded-sm text-[11px] transition-transform hover:scale-105 sm:h-10 sm:text-sm"
               title={
                 hasEvents
                   ? dayEvents.length === 1
@@ -155,18 +155,21 @@ export function EventCalendar({
               style={style}
             >
               {cell.day}
-              
-              {hasEvents && dayEvents.some(e => e.type === 'quiz') && (
-                <span 
-                  className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full sm:bottom-1.5" 
-                  style={{ backgroundColor: 'var(--brand-primary)' }} 
+
+              {hasEvents && dayEvents.some((e) => e.type === 'quiz') && (
+                <span
+                  className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full sm:bottom-1.5"
+                  style={{ backgroundColor: 'var(--brand-primary)' }}
                 />
               )}
-              
+
               {hasEvents && dayEvents.length > 1 && (
                 <span
-                  className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow-sm sm:-right-1 sm:-top-1 sm:h-5 sm:w-5 sm:text-[10px]"
-                  style={{ backgroundColor: 'var(--brand-accent)' }}
+                  className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold shadow-sm sm:-right-1 sm:-top-1 sm:h-5 sm:w-5 sm:text-[10px]"
+                  style={{
+                    backgroundColor: 'var(--brand-accent)',
+                    color: 'hsl(var(--primary-foreground))',
+                  }}
                 >
                   {dayEvents.length}
                 </span>

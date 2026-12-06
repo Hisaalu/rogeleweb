@@ -58,7 +58,7 @@ export function AccessBanner({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-4 rounded-xl border border-border border-l-4 p-4 sm:p-5"
+      className="flex flex-wrap items-center gap-4 rounded-sm border border-border border-l-4 p-4 sm:p-5"
       style={{ backgroundColor: c.bg, borderLeftColor: c.border }}
     >
       <div
