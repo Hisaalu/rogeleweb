@@ -156,7 +156,7 @@ export function LearnerDashboardView({
 
               <Link href="/learner/profile">
                 <Card className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:text-sm">
-                  <span>Change class and photo</span>
+                  <span>Change class & photo</span>
                   <ArrowUpRight size={15} style={accentIcon} />
                 </Card>
               </Link>
