@@ -166,7 +166,7 @@ export function LearnerDashboardView({
           <AccessBanner
             variant="active"
             title="Subscribed"
-            description="You have full access to all learning resources and quizzes."
+            description="Enjoy everything here!"
             endDate={subscription.end_date}
             actionLabel={showAction ? actionLabel : undefined}
             actionHref={showAction ? '/learner/subscription' : undefined}

@@ -58,42 +58,44 @@ export function AccessBanner({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-4 rounded-sm border border-border border-l-4 p-4 sm:p-5"
+      className="flex flex-wrap items-center gap-3 rounded-sm border border-border border-l-4 px-3.5 py-2.5 sm:px-4 sm:py-3"
       style={{ backgroundColor: c.bg, borderLeftColor: c.border }}
     >
       <div
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
         style={{ backgroundColor: c.iconColor }}
       >
-        <Icon size={20} className="text-white" />
+        <Icon size={17} className="text-white" />
       </div>
 
-      <div className="min-w-[200px] flex-1">
-        <p className="font-semibold" style={{ color: c.fg }}>
-          {title}
-        </p>
-        <p className="text-sm" style={{ color: c.accent }}>
+      <div className="min-w-[200px] flex-1 leading-snug">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <p className="text-sm font-semibold" style={{ color: c.fg }}>
+            {title}
+          </p>
+          {endDate && (
+            <span className="text-xs" style={{ color: c.accent }}>
+              • Up to{' '}
+              {new Date(endDate).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm" style={{ color: c.accent }}>
           {description}
         </p>
-        {endDate && (
-          <p className="mt-0.5 text-xs" style={{ color: c.accent }}>
-            Valid until:{' '}
-            {new Date(endDate).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-          </p>
-        )}
       </div>
 
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-sm px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 sm:text-sm"
           style={{ backgroundColor: c.buttonBg }}
         >
-          {showCrown && <Crown size={14} className="shrink-0" />}
+          {showCrown && <Crown size={13} className="shrink-0" />}
           {actionLabel}
         </Link>
       )}
