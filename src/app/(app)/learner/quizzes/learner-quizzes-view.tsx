@@ -251,32 +251,57 @@ export function LearnerQuizzesView({
                         href={`/learner/quizzes/${quiz.id}`}
                         className="w-full"
                       >
-                        <Button className="w-full text-xs sm:text-sm" variant="secondary">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="w-full text-xs font-semibold transition hover:opacity-85 sm:text-sm"
+                          style={{
+                            backgroundColor: 'var(--warning-bg)',
+                            color: 'var(--warning-fg)',
+                          }}
+                        >
                           <Play size={15} /> Resume Quiz
                         </Button>
                       </Link>
-                      ) : noAttemptsLeft ? (
-                        <>
-                          <Button disabled className="flex-1 text-xs sm:text-sm" variant="outline">
-                            No Attempts
-                          </Button>
-                          {latestCompletedId && quiz.show_results_to_students !== false && (
-                            <Link href={`/learner/quizzes/results/${latestCompletedId}`}>
-                              <Button variant="outline" size="icon" title="View Results">
-                                <BarChart2 size={16} />
-                              </Button>
-                            </Link>
-                          )}
-                        </>
-                      ) : (
+                    ) : noAttemptsLeft ? (
+                      <>
+                        <Button disabled className="flex-1 text-xs sm:text-sm" variant="outline">
+                          No Attempts
+                        </Button>
+                        {latestCompletedId && quiz.show_results_to_students !== false && (
+                          <Link href={`/learner/quizzes/results/${latestCompletedId}`}>
+                            <Button variant="outline" size="icon" title="View Results">
+                              <BarChart2 size={16} />
+                            </Button>
+                          </Link>
+                        )}
+                      </>
+                    ) : attemptCount > 0 ? (
+                      <Link
+                        href={`/learner/quizzes/${quiz.id}`}
+                        className="w-full"
+                      >
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="w-full border text-xs font-semibold transition hover:opacity-85 sm:text-sm"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--brand-accent) 12%, transparent)',
+                            borderColor: 'color-mix(in srgb, var(--brand-accent) 35%, transparent)',
+                            color: 'var(--brand-accent)',
+                          }}
+                        >
+                          Try Another Attempt
+                          <Play size={15} />
+                        </Button>
+                      </Link>
+                    ) : (
                       <Link
                         href={`/learner/quizzes/${quiz.id}`}
                         className="w-full"
                       >
                         <Button className="w-full text-xs sm:text-sm">
-                          {attemptCount > 0
-                            ? 'Try Another Attempt'
-                            : 'Start Quiz'}
+                          Start Quiz
                           <Play size={15} />
                         </Button>
                       </Link>
