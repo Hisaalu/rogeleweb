@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getSessionUser } from '@/lib/auth'
 import { listBookmarksPagedServer, listSubjectsServer } from '@/lib/lessons.server'
 import { PremiumGate } from '@/components/premium-gate'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { BookmarksView } from './bookmarks-view'
 
 export const dynamic = 'force-dynamic'
@@ -16,21 +18,20 @@ function parsePositiveInt(value: string | undefined): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined
 }
 
-export default async function BookmarksPage({
-  searchParams,
+async function BookmarksContent({
+  classId,
+  page,
+  q,
+  subjectId,
 }: {
-  searchParams: { locked?: string; page?: string; q?: string; subject_id?: string }
+  classId?: number
+  page: number
+  q: string
+  subjectId?: number
 }) {
-  const session = await getSessionUser()
-  if (!session) return null
-
-  const page = parsePositiveInt(searchParams.page) ?? 1
-  const q = searchParams.q?.trim().toLowerCase() ?? ''
-  const subjectId = parsePositiveInt(searchParams.subject_id)
-
   const [result, subjects] = await Promise.all([
     listBookmarksPagedServer({ page: 1, per_page: 100 }),
-    listSubjectsServer(session.class_id ?? undefined),
+    listSubjectsServer(classId),
   ])
 
   let filtered = result.lessons
@@ -38,7 +39,7 @@ export default async function BookmarksPage({
     filtered = filtered.filter(
       (l) =>
         l.title.toLowerCase().includes(q) ||
-        (l.content && l.content.toLowerCase().includes(q))
+        (l.content && l.content.toLowerCase().includes(q)),
     )
   }
   if (subjectId) {
@@ -51,6 +52,28 @@ export default async function BookmarksPage({
   const start = (page - 1) * per_page
   const paginated = filtered.slice(start, start + per_page)
 
+  return (
+    <BookmarksView
+      lessons={paginated}
+      subjects={subjects}
+      meta={{ page, per_page, total, last_page }}
+      currentPage={page}
+    />
+  )
+}
+
+export default async function BookmarksPage({
+  searchParams,
+}: {
+  searchParams: { locked?: string; page?: string; q?: string; subject_id?: string }
+}) {
+  const session = await getSessionUser()
+  if (!session) return null
+
+  const page = parsePositiveInt(searchParams.page) ?? 1
+  const q = searchParams.q?.trim().toLowerCase() ?? ''
+  const subjectId = parsePositiveInt(searchParams.subject_id)
+
   const lockedReason =
     searchParams.locked === 'trial_expired' ||
     searchParams.locked === 'no_plan'
@@ -59,12 +82,17 @@ export default async function BookmarksPage({
 
   return (
     <>
-      <BookmarksView
-        lessons={paginated}
-        subjects={subjects}
-        meta={{ page, per_page, total, last_page }}
-        currentPage={page}
-      />
+      <Suspense
+        key={`${q}:${subjectId ?? ''}:${page}`}
+        fallback={<PageSkeleton variant="bookmarks" />}
+      >
+        <BookmarksContent
+          classId={session.class_id ?? undefined}
+          page={page}
+          q={q}
+          subjectId={subjectId}
+        />
+      </Suspense>
       {lockedReason && (
         <PremiumGate open context="lesson" reason={lockedReason} />
       )}

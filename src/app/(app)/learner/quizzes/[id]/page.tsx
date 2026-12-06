@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getQuizServer, listQuestionsServer } from '@/lib/quizzes.server'
 import {
@@ -6,6 +7,7 @@ import {
 } from '@/lib/dashboard.server'
 import { getAccessReason } from '@/lib/access'
 import { fetchPublicSettings } from '@/lib/settings.server'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { TakeQuizView } from './take-quiz-view'
 import type { Metadata } from 'next'
 
@@ -34,14 +36,7 @@ export async function generateMetadata({
   }
 }
 
-export default async function TakeQuizPage({
-  params,
-}: {
-  params: { id: string }
-}) {
-  const id = Number(params.id)
-  if (!Number.isFinite(id)) redirect('/learner/quizzes?error=not_found')
-
+async function TakeQuizContent({ id }: { id: number }) {
   const [trial, subscription] = await Promise.all([
     getTrialStatusServer(),
     getActiveSubscriptionServer(),
@@ -59,4 +54,22 @@ export default async function TakeQuizPage({
   if (questions.length === 0) redirect('/learner/quizzes?error=no_questions')
 
   return <TakeQuizView quiz={quiz} questions={questions} />
+}
+
+export default async function TakeQuizPage({
+  params,
+}: {
+  params: { id: string }
+}) {
+  const id = Number(params.id)
+  if (!Number.isFinite(id)) redirect('/learner/quizzes?error=not_found')
+
+  return (
+    <Suspense
+      key={`quiz:${id}`}
+      fallback={<PageSkeleton variant="quiz-take" />}
+    >
+      <TakeQuizContent id={id} />
+    </Suspense>
+  )
 }

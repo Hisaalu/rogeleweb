@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getAttemptServer, getQuizServer } from '@/lib/quizzes.server'
 import { fetchPublicSettings } from '@/lib/settings.server'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { ResultView } from './result-view'
 
 export const dynamic = 'force-dynamic'
@@ -31,14 +33,7 @@ export async function generateMetadata({
   }
 }
 
-export default async function ResultPage({
-  params,
-}: {
-  params: { attemptId: string }
-}) {
-  const id = Number(params.attemptId)
-  if (!Number.isFinite(id)) notFound()
-
+async function ResultContent({ id }: { id: number }) {
   const attempt = await getAttemptServer(id)
   if (!attempt) notFound()
 
@@ -48,4 +43,22 @@ export default async function ResultPage({
   }
 
   return <ResultView attempt={attempt} />
+}
+
+export default async function ResultPage({
+  params,
+}: {
+  params: { attemptId: string }
+}) {
+  const id = Number(params.attemptId)
+  if (!Number.isFinite(id)) notFound()
+
+  return (
+    <Suspense
+      key={`result:${id}`}
+      fallback={<PageSkeleton variant="quiz-result" />}
+    >
+      <ResultContent id={id} />
+    </Suspense>
+  )
 }

@@ -1,12 +1,14 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getHomeworkServer, listAttachmentsServer } from '@/lib/homework.server'
-import { getSessionUser } from '@/lib/auth'
+import { getSessionUser, type SessionUser } from '@/lib/auth'
 import { serverApiRequest } from '@/lib/server-api'
 import {
   getTrialStatusServer,
   getActiveSubscriptionServer,
 } from '@/lib/dashboard.server'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import type { HomeworkSubmission } from '@/types/homework'
 import { LearnerHomeworkDetail } from './learner-homework-detail'
 
@@ -29,25 +31,25 @@ function extractSubmissions(res: unknown): HomeworkSubmission[] {
   return []
 }
 
-function getSubmissionHomeworkId(sub: any): number | null {
-  const raw = sub?.homework_id ?? sub?.homeworkId ?? sub?.assignment_id ?? sub?.assignmentId
+function getSubmissionHomeworkId(sub: unknown): number | null {
+  if (!sub || typeof sub !== 'object') return null
+  const record = sub as Record<string, unknown>
+  const raw =
+    record.homework_id ??
+    record.homeworkId ??
+    record.assignment_id ??
+    record.assignmentId
   const num = Number(raw)
   return Number.isFinite(num) ? num : null
 }
 
-export default async function LearnerHomeworkDetailPage({
-  params,
+async function HomeworkDetailContent({
+  id,
+  session,
 }: {
-  params: { id: string }
+  id: number
+  session: SessionUser
 }) {
-  const id = Number(params.id)
-  if (!Number.isFinite(id)) {
-    redirect('/learner/homework?error=not_found')
-  }
-
-  const session = await getSessionUser()
-  if (!session) return null
-
   const [trial, subscription] = await Promise.all([
     getTrialStatusServer(),
     getActiveSubscriptionServer(),
@@ -109,5 +111,28 @@ export default async function LearnerHomeworkDetailPage({
       learnerName={`${session.first_name ?? ''} ${session.last_name ?? ''}`.trim()}
       learnerPhoto={session.profile_photo ?? null}
     />
+  )
+}
+
+export default async function LearnerHomeworkDetailPage({
+  params,
+}: {
+  params: { id: string }
+}) {
+  const id = Number(params.id)
+  if (!Number.isFinite(id)) {
+    redirect('/learner/homework?error=not_found')
+  }
+
+  const session = await getSessionUser()
+  if (!session) return null
+
+  return (
+    <Suspense
+      key={`homework:${id}`}
+      fallback={<PageSkeleton variant="homework-detail" />}
+    >
+      <HomeworkDetailContent id={id} session={session} />
+    </Suspense>
   )
 }

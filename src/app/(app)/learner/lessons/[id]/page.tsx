@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getLessonServer, listMaterialsServer } from '@/lib/lessons.server'
 import {
   getTrialStatusServer,
   getActiveSubscriptionServer,
 } from '@/lib/dashboard.server'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { LearnerLessonDetail } from './learner-lesson-detail'
 
 export const dynamic = 'force-dynamic'
@@ -17,18 +19,13 @@ const RETURN_TARGETS: Record<string, string> = {
   lessons: '/learner/lessons',
 }
 
-export default async function LearnerLessonPage({
-  params,
-  searchParams,
+async function LessonDetailContent({
+  id,
+  from,
 }: {
-  params: { id: string }
-  searchParams: { from?: string }
+  id: number
+  from?: string
 }) {
-  const id = Number(params.id)
-  if (!Number.isFinite(id)) {
-    redirect('/learner/lessons?error=not_found')
-  }
-
   const [trial, subscription] = await Promise.all([
     getTrialStatusServer(),
     getActiveSubscriptionServer(),
@@ -40,8 +37,7 @@ export default async function LearnerLessonPage({
   ])
 
   if (!lesson) {
-    const target =
-      RETURN_TARGETS[searchParams.from ?? 'lessons'] ?? '/learner/lessons'
+    const target = RETURN_TARGETS[from ?? 'lessons'] ?? '/learner/lessons'
     redirect(`${target}?error=not_found`)
   }
 
@@ -61,5 +57,27 @@ export default async function LearnerLessonPage({
       materials={materials}
       gateReason={gateReason}
     />
+  )
+}
+
+export default async function LearnerLessonPage({
+  params,
+  searchParams,
+}: {
+  params: { id: string }
+  searchParams: { from?: string }
+}) {
+  const id = Number(params.id)
+  if (!Number.isFinite(id)) {
+    redirect('/learner/lessons?error=not_found')
+  }
+
+  return (
+    <Suspense
+      key={`${id}:${searchParams.from ?? ''}`}
+      fallback={<PageSkeleton variant="lesson-detail" />}
+    >
+      <LessonDetailContent id={id} from={searchParams.from} />
+    </Suspense>
   )
 }
