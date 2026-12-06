@@ -203,7 +203,7 @@ export function LearnerDashboardView({
                 </p>
                 {trial.end_date && (
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--warning-accent)' }}>
-                    Ends on{' '}
+                    They end on{' '}
                     {new Date(trial.end_date).toLocaleDateString(undefined, {
                       month: 'long',
                       day: 'numeric',
