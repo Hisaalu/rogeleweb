@@ -109,7 +109,7 @@ export function PaymentModal({
           }
           if (p.status === 'failed') {
             clearInterval(interval)
-            const failMsg = 'Payment failed. Please try again.'
+            const failMsg = 'Payment failed. Please use Airtel!'
             setError(failMsg)
             showToast(failMsg, 'error', { title: 'Payment failed' })
             setSubmitting(false)
