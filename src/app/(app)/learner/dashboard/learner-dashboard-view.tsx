@@ -124,7 +124,7 @@ export function LearnerDashboardView({
               Welcome back, {firstName}!
             </h1>
             <p className="text-sm text-muted-foreground">
-              Review lessons, quizzes and homework, manage deadlines, and your class in one place.
+              Manage lessons, quizzes, homework, deadlines, and class activities.
             </p>
           </div>
 
@@ -132,7 +132,7 @@ export function LearnerDashboardView({
             href="/learner/profile"
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:self-center sm:text-sm"
           >
-            <span>Change class</span>
+            <span>Change class and picture</span>
             <ArrowUpRight size={15} style={accentIcon} />
           </Link>
         </div>
