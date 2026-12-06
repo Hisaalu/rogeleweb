@@ -13,7 +13,7 @@ const CONFIG = {
     accent: 'var(--success-accent)',
     icon: CheckCircle2,
     iconColor: 'var(--success-border)',
-    buttonBg: 'var(--success-border)', 
+    buttonBg: 'var(--success-border)',
   },
   trial: {
     bg: 'var(--warning-bg)',
@@ -22,7 +22,7 @@ const CONFIG = {
     accent: 'var(--warning-accent)',
     icon: Clock,
     iconColor: 'var(--warning-border)',
-    buttonBg: 'var(--brand-accent)', 
+    buttonBg: 'var(--brand-accent)',
   },
   expired: {
     bg: 'var(--danger-bg)',
@@ -31,7 +31,7 @@ const CONFIG = {
     accent: 'var(--danger-accent)',
     icon: AlertCircle,
     iconColor: 'var(--danger-border)',
-    buttonBg: 'var(--success-border)', 
+    buttonBg: 'var(--brand-accent)',
   },
 } as const
 
@@ -43,14 +43,13 @@ export function AccessBanner({
   actionLabel,
   actionHref,
   showCrown,
-  isPro,
 }: {
   variant: Variant
   title: string
   description: string
   endDate?: string | null
-  actionLabel?: string   
-  actionHref?: string     
+  actionLabel?: string
+  actionHref?: string
   showCrown?: boolean
   isPro?: boolean
 }) {
@@ -59,14 +58,14 @@ export function AccessBanner({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-4 rounded-xl border-l-4 p-5"
+      className="flex flex-wrap items-center gap-4 rounded-xl border border-border border-l-4 p-4 sm:p-5"
       style={{ backgroundColor: c.bg, borderLeftColor: c.border }}
     >
       <div
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
         style={{ backgroundColor: c.iconColor }}
       >
-        <Icon size={22} className="text-white" />
+        <Icon size={20} className="text-white" />
       </div>
 
       <div className="min-w-[200px] flex-1">
@@ -91,8 +90,8 @@ export function AccessBanner({
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
-          className="flex shrink-0 items-center gap-1.5 rounded-full px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
-          style={{ backgroundColor: 'var(--success-border)' }}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          style={{ backgroundColor: c.buttonBg }}
         >
           {showCrown && <Crown size={14} className="shrink-0" />}
           {actionLabel}
