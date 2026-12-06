@@ -117,7 +117,18 @@ export function LearnerDashboardView({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Welcome back, {firstName}!
+              Welcome back,{' '}
+              <span
+                className="inline-block rounded-sm px-2.5 py-0.5"
+                style={{
+                  backgroundColor:
+                    'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
+                  color: 'var(--brand-primary)',
+                }}
+              >
+                {firstName}
+              </span>
+              !
             </h1>
             <p className="text-sm text-muted-foreground">
               Manage lessons, quizzes, homework, deadlines, and class activities.
@@ -134,7 +145,8 @@ export function LearnerDashboardView({
               <Card
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
+                  backgroundColor:
+                    'color-mix(in srgb, var(--brand-primary) 10%, transparent)',
                   color: 'var(--brand-primary)',
                 }}
               >
@@ -144,7 +156,7 @@ export function LearnerDashboardView({
 
               <Link href="/learner/profile">
                 <Card className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-foreground transition hover:border-brand-accent hover:text-brand-accent sm:text-sm">
-                  <span>Change class & photo</span>
+                  <span>Change class and photo</span>
                   <ArrowUpRight size={15} style={accentIcon} />
                 </Card>
               </Link>
@@ -229,7 +241,8 @@ export function LearnerDashboardView({
               <div
                 className="h-2.5 w-full overflow-hidden rounded-full"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--warning-border) 22%, transparent)',
+                  backgroundColor:
+                    'color-mix(in srgb, var(--warning-border) 22%, transparent)',
                 }}
               >
                 <div
