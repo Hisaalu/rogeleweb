@@ -199,7 +199,7 @@ export function LearnerDashboardView({
                   {trial.days_remaining === 1 ? '' : 's'} remaining
                 </p>
                 <p className="text-sm" style={{ color: 'var(--warning-accent)' }}>
-                  You have {trial.days_remaining} days to explore all features.
+                  You have {trial.days_remaining} days left.
                 </p>
                 {trial.end_date && (
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--warning-accent)' }}>
@@ -251,7 +251,7 @@ export function LearnerDashboardView({
             <AccessBanner
               variant="expired"
               title="Trial or Subscription Ended"
-              description="Subscribe to a plan to continue accessing lessons, quizzes, and full learning features."
+              description="Subscribe to continue accessing everything on this app."
               actionLabel="Subscribe Now"
               actionHref="/learner/subscription"
             />
