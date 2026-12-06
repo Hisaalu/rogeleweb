@@ -262,10 +262,10 @@ export function LearnerDashboardView({
           <NavCard
             href={hasAccess ? '/learner/lessons' : '#'}
             icon={<BookOpen size={26} />}
-            title="Learning Materials"
+            title="Lesson Notes"
             description={
               hasAccess
-                ? 'Access all lessons and resources'
+                ? 'Access all lessons and notes'
                 : 'Subscribe to access lessons'
             }
             locked={!hasAccess}
