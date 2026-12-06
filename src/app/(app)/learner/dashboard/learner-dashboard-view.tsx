@@ -131,7 +131,7 @@ export function LearnerDashboardView({
               !
             </h1>
             <p className="text-sm text-muted-foreground">
-              Manage lessons, quizzes, homework, deadlines, and class activities.
+              Knowledge Changing Lives Forever.
             </p>
           </div>
 
