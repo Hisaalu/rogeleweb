@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Download, BookOpen, HelpCircle,
   Calendar, Rocket,
@@ -69,7 +70,8 @@ function exportCsv(data: LearnerAnalyticsData) {
   URL.revokeObjectURL(url)
 }
 
-function gateReason(reason: AccessReason): 'trial_expired' | 'no_plan' {
+function gateReason(reason: AccessReason): 'trial' | 'trial_expired' | 'no_plan' {
+  if (reason === 'trial') return 'trial'
   if (reason === 'trial_expired') return 'trial_expired'
   return 'no_plan'
 }
@@ -90,16 +92,20 @@ export function LearnerAnalyticsView({
   access: LearnerAccessState
   fetching?: boolean
 }) {
+  const router = useRouter()
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
 
-  if (!data) {
+  const isSubscribed = access.reason === 'ok'
+
+  if (!isSubscribed || !data) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <PremiumGate
           open
           context="analytics"
           reason={gateReason(access.reason)}
+          onDismiss={() => router.push('/learner/dashboard')}
         />
       </div>
     )
@@ -107,7 +113,6 @@ export function LearnerAnalyticsView({
 
   const safeData: LearnerAnalyticsData = data
   const badge = badgeFor(access)
-  const isSubscribed = access.reason === 'ok'
 
   const totalActivities = safeData.activity.daily_counts.reduce(
     (sum, d) => sum + d.count,

@@ -26,10 +26,11 @@ async function AnalyticsContent({
   from: string
   to: string
 }) {
-  const [data, access] = await Promise.all([
-    getLearnerAnalyticsServer(from, to),
-    getLearnerSubscriptionState(),
-  ])
+  const access = await getLearnerSubscriptionState()
+  const hasActiveSubscription = access.reason === 'ok'
+  const data = hasActiveSubscription
+    ? await getLearnerAnalyticsServer(from, to)
+    : null
 
   return <LearnerAnalyticsView data={data} access={access} />
 }
@@ -37,14 +38,15 @@ async function AnalyticsContent({
 export default async function LearnerAnalyticsPage({
   searchParams,
 }: {
-  searchParams: { from?: string; to?: string }
+  searchParams: Promise<{ from?: string; to?: string }> | { from?: string; to?: string }
 }) {
   const session = await getSessionUser()
   if (!session) redirect('/login')
 
+  const resolvedParams = await searchParams
   const range = defaultRange(30)
-  const from = searchParams.from || range.from
-  const to = searchParams.to || range.to
+  const from = resolvedParams.from || range.from
+  const to = resolvedParams.to || range.to
 
   return (
     <Suspense

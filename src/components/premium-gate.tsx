@@ -20,10 +20,17 @@ interface GateCopy {
   dismissLabel: string
 }
 
-type GateReason = Exclude<AccessReason, 'ok'>
+type GateReason = 'trial' | Exclude<AccessReason, 'ok'>
 
 const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
   lesson: {
+    trial: {
+      title: 'Unlock file downloads with Premium',
+      description:
+        'Only Premium subscribers can download files. Upgrade to continue.',
+      upgradeLabel: 'Upgrade',
+      dismissLabel: 'Maybe later',
+    },
     trial_expired: {
       title: 'Unlock file downloads with Premium',
       description:
@@ -40,6 +47,13 @@ const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
     },
   },
   quiz: {
+    trial: {
+      title: 'Unlock quizzes with Premium',
+      description:
+        'Only Premium subscribers can take quizzes and track their scores. Upgrade to continue.',
+      upgradeLabel: 'Upgrade',
+      dismissLabel: 'Maybe later',
+    },
     trial_expired: {
       title: 'Unlock quizzes with Premium',
       description:
@@ -56,6 +70,13 @@ const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
     },
   },
   homework: {
+    trial: {
+      title: 'Unlock files with Premium',
+      description:
+        'Only Premium subscribers can download files and submit homework. Upgrade to continue.',
+      upgradeLabel: 'Upgrade',
+      dismissLabel: 'Maybe later',
+    },
     trial_expired: {
       title: 'Unlock files with Premium',
       description:
@@ -72,6 +93,13 @@ const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
     },
   },
   profile: {
+    trial: {
+      title: 'Unlock profile customization with Premium',
+      description:
+        'Upgrade to a premium plan to change your profile picture and personalize your account.',
+      upgradeLabel: 'Upgrade',
+      dismissLabel: 'Maybe later',
+    },
     trial_expired: {
       title: 'Unlock profile customization with Premium',
       description:
@@ -88,17 +116,24 @@ const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
     },
   },
   analytics: {
+    trial: {
+      title: 'Unlock your analytics with Premium',
+      description:
+        'Upgrade to see lessons, homework and quiz insights as well as personalised recommendations.',
+      upgradeLabel: 'Upgrade',
+      dismissLabel: 'Maybe later',
+    },
     trial_expired: {
       title: 'Unlock your analytics with Premium',
       description:
-        'Only Premium subscribers can view personalized learning analytics. Upgrade to see your homework and quiz insights.',
+        'Upgrade to see lessons, homework and quiz insights as well as personalised recommendations.',
       upgradeLabel: 'Upgrade',
       dismissLabel: 'Maybe later',
     },
     no_plan: {
       title: 'Unlock your analytics with Premium',
       description:
-        'Only Premium subscribers can view personalized learning analytics. Upgrade to see your homework and quiz insights.',
+        'Only Premium subscribers can view learning analytics. Upgrade to see lessons, homework and quiz insights.',
       upgradeLabel: 'Upgrade',
       dismissLabel: 'Maybe later',
     },
@@ -106,6 +141,13 @@ const GATE_COPY: Record<GateContext, Record<GateReason, GateCopy>> = {
 }
 
 const FALLBACK_COPY: Record<GateReason, GateCopy> = {
+  trial: {
+    title: 'Unlock this content with Premium',
+    description:
+      'Only Premium subscribers have access to this content. Upgrade to continue.',
+    upgradeLabel: 'Upgrade',
+    dismissLabel: 'Maybe later',
+  },
   trial_expired: {
     title: 'Unlock this content with Premium',
     description:
@@ -142,7 +184,7 @@ export function PremiumGate({
   const [dismissed, setDismissed] = useState(false)
 
   const safeReason: GateReason =
-    reason === 'trial_expired' ? 'trial_expired' : 'no_plan'
+    reason === 'trial' || reason === 'trial_expired' ? reason : 'no_plan'
 
   const copy = GATE_COPY[context]?.[safeReason] ?? FALLBACK_COPY[safeReason]
 
