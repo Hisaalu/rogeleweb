@@ -184,23 +184,6 @@ export function LearnerProfileView({
 
               <h2 className="text-lg font-bold text-foreground sm:text-xl">{firstName} {lastName}</h2>
               <p className="text-sm text-muted-foreground">{roleAccountLabel}</p>
-
-              {canUploadPhoto ? (
-                <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-1.5 text-xs text-muted-foreground">
-                  <Camera size={13} style={{ color: 'var(--brand-accent)' }} />
-                  Click icon to change photo
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handlePhotoClick}
-                  className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition hover:opacity-80"
-                  style={{ backgroundColor: 'var(--warning-bg)', color: 'var(--warning-fg)' }}
-                >
-                  <Lock size={12} />
-                  Upgrade to change photo
-                </button>
-              )}
             </div>
 
             <div className="space-y-2 border-t border-border pt-6">
