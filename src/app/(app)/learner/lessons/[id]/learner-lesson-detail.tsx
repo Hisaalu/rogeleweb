@@ -65,6 +65,8 @@ export function LearnerLessonDetail({
   const youtubeId = getYoutubeId(lesson.video_url)
   const edited = isRealEdit(lesson.created_at, lesson.updated_at)
   const canDownload = gateReason === null
+  const teacherLabel = `Tr. ${lesson.teacher_name?.trim() || 'Rays of Grace'}`
+  const shareSummary = `${lesson.title} by ${teacherLabel}`
 
   const bookmarkHintLabel = 'Save to Library'
   const bookmarkButtonLabel = bookmarked ? 'Saved' : 'Save'
@@ -98,8 +100,8 @@ export function LearnerLessonDetail({
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: lesson.title,
-          text: lesson.title,
+          title: shareSummary,
+          text: shareSummary,
           url: shareUrl,
         })
         return
@@ -112,12 +114,12 @@ export function LearnerLessonDetail({
 
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl)
+        await navigator.clipboard.writeText(`${shareSummary} — ${shareUrl}`)
         setCopied(true)
-        showToast('Lesson link copied to clipboard!', 'success')
+        showToast('Lesson info and link copied to clipboard!', 'success')
         setTimeout(() => setCopied(false), 2000)
       } else {
-        showToast(shareUrl, 'info', { title: 'Copy lesson link' })
+        showToast(`${shareSummary} — ${shareUrl}`, 'info', { title: 'Copy lesson link' })
       }
     } catch {
       showToast('Could not share lesson link!', 'error')
@@ -155,7 +157,7 @@ export function LearnerLessonDetail({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <User size={14} style={accentIcon} />
-              Tr. {lesson.teacher_name ?? 'Rays of Grace'}
+              {teacherLabel}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Calendar size={14} style={accentIcon} />
@@ -241,7 +243,7 @@ export function LearnerLessonDetail({
               <button
                 type="button"
                 onClick={handleShare}
-                aria-label={`Share ${lesson.title}`}
+                aria-label={`Share ${shareSummary}`}
                 title={shareActionLabel}
                 className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
               >
