@@ -198,8 +198,8 @@ export function MobileMenu({
   function handleAvatarClick() {
     if (uploadingPhoto) return
     if (!canUploadPhoto) {
-      showToast('Pay to add or change your photo.', 'info', {
-        title: 'Subscription required!',
+      showToast('Pay to add or change your photo!', 'info', {
+        title: 'Subscription required',
       })
       onClose()
       router.push(subscriptionHref)
