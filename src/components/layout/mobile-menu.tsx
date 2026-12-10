@@ -20,6 +20,7 @@ import {
   AlarmClock,
   type LucideIcon,
 } from 'lucide-react'
+import { useTheme } from '@/components/theme-provider'
 import { getInitials, cn } from '@/lib/utils'
 import { uploadAvatarClient } from '@/lib/profile.client'
 import { Avatar } from '@/components/ui/avatar'
@@ -102,6 +103,7 @@ export function MobileMenu({
   const pathname = usePathname()
   const router = useRouter()
   const { showToast } = useToast()
+  const { resolvedTheme, setTheme } = useTheme()
   const items = user.role === 'teacher' ? TEACHER_NAV : LEARNER_NAV
   const analyticsHref =
     user.role === 'teacher' ? '/teacher/analytics' : '/learner/analytics'
@@ -120,7 +122,6 @@ export function MobileMenu({
 
   const hintRole = toHintRole(user.role)
   const [hintDismissed, setHintDismissed] = useState(true)
-  const [isDark, setIsDark] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [avatarSrc, setAvatarSrc] = useState<string | null | undefined>(
     user.profile_photo,
@@ -131,13 +132,11 @@ export function MobileMenu({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [visible, setVisible] = useState(false)
 
+  const isDark = resolvedTheme === 'dark'
+
   useEffect(() => {
     setAvatarSrc(user.profile_photo)
   }, [user.profile_photo, user.id])
-
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'))
-  }, [open])
 
   useEffect(() => {
     if (!hintRole) return
@@ -176,14 +175,7 @@ export function MobileMenu({
   }, [open, onClose])
 
   function handleToggleTheme() {
-    const nextDark = !isDark
-    setIsDark(nextDark)
-    document.documentElement.classList.toggle('dark', nextDark)
-    try {
-      localStorage.setItem('theme', nextDark ? 'dark' : 'light')
-    } catch {
-      // Ignore storage errors
-    }
+    setTheme(isDark ? 'light' : 'dark')
   }
 
   async function handleLogout() {
