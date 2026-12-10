@@ -301,7 +301,10 @@ export function LearnerHomeworkDetail({
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">Due Date</p>
-                    <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    <p
+                      className="truncate text-xs font-medium text-foreground sm:text-sm"
+                      style={isExpired ? { color: 'var(--danger-fg)' } : undefined}
+                    >
                       {dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                   </div>
