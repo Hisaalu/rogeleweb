@@ -197,7 +197,7 @@ export function MobileMenu({
   function handleAvatarClick() {
     if (uploadingPhoto) return
     if (!canUploadPhoto) {
-      showToast('Subscribe to add or change your profile photo.', 'info', {
+      showToast('Pay to add or change your photo.', 'info', {
         title: 'Subscription required!',
       })
       onClose()
