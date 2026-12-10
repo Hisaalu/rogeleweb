@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json(data)
   } catch (err: any) {
     return NextResponse.json(
-      { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } },
+      { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong!' } },
       { status: 500 }
     )
   }

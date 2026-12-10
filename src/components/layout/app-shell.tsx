@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Header } from './header'
 import { Sidebar } from './sidebar'
 import { MobileMenu } from './mobile-menu'
@@ -20,6 +21,7 @@ function ShellBody({
   hasActiveSubscription?: boolean
   children: React.ReactNode
 }) {
+  const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { header } = usePageHeader()
 
@@ -31,6 +33,9 @@ function ShellBody({
         user={user}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        hasActiveSubscription={hasActiveSubscription}
+        subscriptionHref="/learner/subscription"
+        onPhotoUpdated={() => router.refresh()}
       />
 
       <div className="min-w-0 lg:pl-64">

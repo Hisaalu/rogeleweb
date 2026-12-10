@@ -76,7 +76,7 @@ export function ResetPasswordForm() {
         router.push('/login')
       }, 1500)
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong'
+      const message = err instanceof Error ? err.message : 'Something went wrong!'
       showToast(message, 'error')
     }
   }

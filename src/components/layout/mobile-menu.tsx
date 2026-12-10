@@ -21,7 +21,9 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { getInitials, cn } from '@/lib/utils'
+import { uploadAvatarClient } from '@/lib/profile.client'
 import { Avatar } from '@/components/ui/avatar'
+import { useToast } from '@/components/ui/toast-provider'
 import {
   isAnalyticsHintDismissed,
   dismissAnalyticsHint,
@@ -56,17 +58,50 @@ const LEARNER_NAV: NavItem[] = [
   { label: 'Library', href: '/learner/bookmarks', icon: BookmarkCheck },
 ]
 
+const accentBadgeStyle = {
+  backgroundColor: 'var(--brand-accent)',
+  color: '#ffffff',
+} as const
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+function extractPhotoUrl(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim()
+  }
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>
+    for (const key of ['profile_photo', 'photo_url', 'avatar_url', 'url']) {
+      const candidate = record[key]
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim()
+      }
+    }
+    if (typeof record.data === 'object' && record.data !== null) {
+      return extractPhotoUrl(record.data)
+    }
+  }
+  return null
+}
+
 export function MobileMenu({
   user,
   open,
   onClose,
+  hasActiveSubscription = false,
+  subscriptionHref = '/learner/subscription',
+  onPhotoUpdated,
 }: {
   user: SessionUser
   open: boolean
   onClose: () => void
+  hasActiveSubscription?: boolean
+  subscriptionHref?: string
+  onPhotoUpdated?: (photoUrl: string) => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { showToast } = useToast()
   const items = user.role === 'teacher' ? TEACHER_NAV : LEARNER_NAV
   const analyticsHref =
     user.role === 'teacher' ? '/teacher/analytics' : '/learner/analytics'
@@ -74,8 +109,8 @@ export function MobileMenu({
     user.role === 'teacher' ? '/teacher/profile' : '/learner/profile'
   const settingsHref =
     user.role === 'teacher' ? '/teacher/settings' : '/learner/settings'
-    const helpCenterHref =
-  user.role === 'teacher' ? '/teacher/contact' : '/learner/contact'
+  const helpCenterHref =
+    user.role === 'teacher' ? '/teacher/contact' : '/learner/contact'
 
   const utilityItems: NavItem[] = [
     { label: 'Profile', href: profileHref, icon: User },
@@ -86,11 +121,19 @@ export function MobileMenu({
   const hintRole = toHintRole(user.role)
   const [hintDismissed, setHintDismissed] = useState(true)
   const [isDark, setIsDark] = useState(false)
-  
   const [isScrolled, setIsScrolled] = useState(false)
+  const [avatarSrc, setAvatarSrc] = useState<string | null | undefined>(
+    user.profile_photo,
+  )
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
 
   const closeRef = useRef<HTMLButtonElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    setAvatarSrc(user.profile_photo)
+  }, [user.profile_photo, user.id])
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains('dark'))
@@ -139,6 +182,7 @@ export function MobileMenu({
     try {
       localStorage.setItem('theme', nextDark ? 'dark' : 'light')
     } catch {
+      // Ignore storage errors
     }
   }
 
@@ -148,10 +192,69 @@ export function MobileMenu({
     router.refresh()
   }
 
+  const canUploadPhoto = user.role === 'teacher' || hasActiveSubscription
+
+  function handleAvatarClick() {
+    if (uploadingPhoto) return
+    if (!canUploadPhoto) {
+      showToast('Subscribe to add or change your profile photo.', 'info', {
+        title: 'Subscription required!',
+      })
+      onClose()
+      router.push(subscriptionHref)
+      return
+    }
+    fileInputRef.current?.click()
+  }
+
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    if (!file) return
+
+    if (!canUploadPhoto) {
+      showToast('Subscribe to add or change your profile photo.', 'info', {
+        title: 'Subscription required',
+      })
+      onClose()
+      router.push(subscriptionHref)
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select an image file.', 'error')
+      return
+    }
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      showToast('Image exceeds 5MB limit!', 'error')
+      return
+    }
+
+    setUploadingPhoto(true)
+    const previewUrl = URL.createObjectURL(file)
+    try {
+      const rawResult: unknown = await uploadAvatarClient(file)
+      const resolvedUrl = extractPhotoUrl(rawResult) ?? previewUrl
+
+      setAvatarSrc(resolvedUrl)
+      onPhotoUpdated?.(resolvedUrl)
+      showToast('Profile photo updated!', 'success')
+      router.refresh()
+    } catch (err) {
+      URL.revokeObjectURL(previewUrl)
+      const message =
+        err instanceof Error ? err.message : 'Failed to upload photo!'
+      showToast(message, 'error')
+    } finally {
+      setUploadingPhoto(false)
+    }
+  }
+
   const fullName =
     [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email
   const roleLabel =
-    user.role === 'teacher' ? "Teacher Account" : "Student Account"
+    user.role === 'teacher' ? 'Teacher Account' : 'Student Account'
 
   if (!open) return null
 
@@ -185,18 +288,57 @@ export function MobileMenu({
           visible ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className={cn(
-          "shrink-0 transition-colors duration-200",
-          isScrolled ? "border-b border-border mx-5" : "border-b border-transparent mx-5"
-        )}>
+        <div
+          className={cn(
+            'shrink-0 transition-colors duration-200',
+            isScrolled
+              ? 'mx-5 border-b border-border'
+              : 'mx-5 border-b border-transparent',
+          )}
+        >
           <div className="px-0 pb-4 pt-5">
             <div className="flex items-start justify-between gap-3">
-              <Avatar
-                src={user.profile_photo}
-                fallback={getInitials(fullName)}
-                size={48}
-                className="h-12 w-12 shrink-0 ring-1 ring-border"
-              />
+              <div className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAvatarClick}
+                  disabled={uploadingPhoto}
+                  aria-label="Add photo"
+                  title={canUploadPhoto ? 'Add photo' : 'Subscribe to add photo'}
+                  className="group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                >
+                  <Avatar
+                    src={avatarSrc}
+                    fallback={getInitials(fullName)}
+                    size={48}
+                    className="h-12 w-12 shrink-0 ring-1 ring-border transition group-hover:opacity-90"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAvatarClick}
+                  disabled={uploadingPhoto}
+                  style={accentBadgeStyle}
+                  className="relative inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-semibold leading-none shadow-sm transition hover:opacity-90 disabled:opacity-60"
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: 'var(--brand-accent)' }}
+                    className="absolute -left-[3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45"
+                  />
+                  {uploadingPhoto ? 'Uploading...' : 'Add photo'}
+                </button>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
+                />
+              </div>
+
               <button
                 ref={closeRef}
                 type="button"
@@ -224,7 +366,7 @@ export function MobileMenu({
           </div>
         </div>
 
-        <nav 
+        <nav
           onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
           className="mobile-drawer-scroll min-h-0 flex-1 overflow-y-auto px-2 py-2"
         >

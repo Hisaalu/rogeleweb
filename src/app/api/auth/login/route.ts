@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     })
   } catch (err) {
     return NextResponse.json(
-      { error: { message: 'Something went wrong' } },
+      { error: { message: 'Something went wrong!' } },
       { status: 500 }
     )
   }
