@@ -193,6 +193,7 @@ export function MobileMenu({
   }
 
   const canUploadPhoto = user.role === 'teacher' || hasActiveSubscription
+  const hasPhoto = Boolean(avatarSrc && avatarSrc.trim())
 
   function handleAvatarClick() {
     if (uploadingPhoto) return
@@ -303,8 +304,8 @@ export function MobileMenu({
                   type="button"
                   onClick={handleAvatarClick}
                   disabled={uploadingPhoto}
-                  aria-label="Add photo"
-                  title={canUploadPhoto ? 'Add photo' : 'Subscribe to add photo'}
+                  aria-label="Tap to add photo"
+                  title={canUploadPhoto ? 'Tap to add photo' : 'Subscribe to add photo'}
                   className="group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                 >
                   <Avatar
@@ -315,20 +316,22 @@ export function MobileMenu({
                   />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleAvatarClick}
-                  disabled={uploadingPhoto}
-                  style={accentBadgeStyle}
-                  className="relative inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-semibold leading-none shadow-sm transition hover:opacity-90 disabled:opacity-60"
-                >
-                  <span
-                    aria-hidden="true"
-                    style={{ backgroundColor: 'var(--brand-accent)' }}
-                    className="absolute -left-[3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45"
-                  />
-                  {uploadingPhoto ? 'Uploading...' : 'Add photo'}
-                </button>
+                {!hasPhoto && (
+                  <button
+                    type="button"
+                    onClick={handleAvatarClick}
+                    disabled={uploadingPhoto}
+                    style={accentBadgeStyle}
+                    className="relative inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-semibold leading-none shadow-sm transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: 'var(--brand-accent)' }}
+                      className="absolute -left-[3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45"
+                    />
+                    {uploadingPhoto ? 'Uploading...' : 'Tap to add your photo'}
+                  </button>
+                )}
 
                 <input
                   ref={fileInputRef}
