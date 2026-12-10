@@ -66,10 +66,6 @@ function SubmittedWorkSection({
         )}
       </div>
 
-      {/* <p className="mb-4 text-xs text-muted-foreground">
-        Submitted on {submission.submitted_at ? new Date(submission.submitted_at).toLocaleString() : 'N/A'}
-      </p> */}
-
       {submission.text_answer && (
         <div className="mb-4">
           <p className="mb-2 text-sm font-semibold text-foreground">Submitted Response</p>
@@ -249,63 +245,76 @@ export function LearnerHomeworkDetail({
             <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
               <Info size={18} style={{ color: 'var(--brand-accent)' }} /> Assignment Details
             </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
+
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
                 <Avatar
-                  size={40}
+                  size={34}
                   src={homework.teacher_profile_photo}
                   fallback={getInitials(homework.teacher_name?.split(' ')[0], homework.teacher_name?.split(' ')[1])}
+                  className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
                 />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-muted-foreground">Teacher</p>
-                  <p className="truncate text-sm font-medium text-foreground">Tr. {homework.teacher_name ?? 'Teacher'}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">Teacher</p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    Tr. {homework.teacher_name ?? 'Teacher'}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
-                  <BookOpen size={18} />
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary sm:h-10 sm:w-10">
+                  <BookOpen size={15} className="sm:h-[18px] sm:w-[18px]" />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-muted-foreground">Subject</p>
-                  <p className="truncate text-sm font-medium text-foreground">{homework.subject_name ?? 'General'}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
-                  <GraduationCap size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-muted-foreground">Class</p>
-                  <p className="truncate text-sm font-medium text-foreground">{homework.class_name ?? 'All'}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">Subject</p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {homework.subject_name ?? 'General'}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary sm:h-10 sm:w-10">
+                  <GraduationCap size={15} className="sm:h-[18px] sm:w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">Class</p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {homework.class_name ?? 'All'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-center justify-between gap-1.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10"
                     style={{
-                      backgroundColor: isExpired ? 'var(--danger-bg)' : 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
-                      color: isExpired ? 'var(--danger-fg)' : 'var(--brand-accent)'
+                      backgroundColor: isExpired
+                        ? 'var(--danger-bg)'
+                        : 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
+                      color: isExpired ? 'var(--danger-fg)' : 'var(--brand-accent)',
                     }}
                   >
-                    <Calendar size={18} />
+                    <Calendar size={15} className="sm:h-[18px] sm:w-[18px]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-muted-foreground">Due Date</p>
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">Due Date</p>
+                    <p className="truncate text-xs font-medium text-foreground sm:text-sm">
                       {dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                   </div>
                 </div>
                 {isExpired ? (
-                  <span className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger-fg)' }}>
+                  <span
+                    className="hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-block sm:px-2.5 sm:py-1"
+                    style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger-fg)' }}
+                  >
                     Overdue
                   </span>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+                  <span className="hidden shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground sm:inline-block sm:px-2.5 sm:py-1">
                     {dueDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 )}
