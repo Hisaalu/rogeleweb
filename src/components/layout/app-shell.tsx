@@ -27,7 +27,12 @@ function ShellBody({
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar user={user} />
+      <Sidebar
+        user={user}
+        hasActiveSubscription={hasActiveSubscription}
+        subscriptionHref="/learner/subscription"
+        onPhotoUpdated={() => router.refresh()}
+      />
 
       <MobileMenu
         user={user}
