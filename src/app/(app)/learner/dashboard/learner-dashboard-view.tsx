@@ -312,7 +312,7 @@ export function LearnerDashboardView({
             selectedDate={selectedDate}
             onDaySelect={setSelectedDate}
           />
-          <div className="lg:overflow-y-auto lg:pr-1">
+          <div className="lg:max-h-[420px] lg:overflow-y-auto lg:pr-1">
             <EventFeed
               events={events}
               selectedDate={selectedDate}
