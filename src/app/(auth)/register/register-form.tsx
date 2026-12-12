@@ -70,20 +70,83 @@ function RegisterSplashOverlay({ visible }: { visible: boolean }) {
       />
 
       {visible && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-label="Loading your dashboard"
-          className="fixed inset-0 z-[9990] flex items-center justify-center bg-background"
-        >
-          <img
-            src="/images/logo.png"
-            alt="Logo"
-            decoding="sync"
-            fetchPriority="high"
-            className="h-32 w-32 object-contain sm:h-40 sm:w-40"
-          />
-        </div>
+        <>
+          <style>{`
+            @keyframes xSplashBackdrop {
+              0% {
+                opacity: 0;
+              }
+              18% {
+                opacity: 1;
+              }
+              76% {
+                opacity: 1;
+              }
+              100% {
+                opacity: 0;
+              }
+            }
+
+            @keyframes xSplashLogo {
+              0% {
+                opacity: 0;
+                transform: scale(0.82);
+              }
+              22% {
+                opacity: 1;
+                transform: scale(1);
+              }
+              44% {
+                opacity: 1;
+                transform: scale(0.84);
+              }
+              82% {
+                opacity: 1;
+                transform: scale(18);
+              }
+              100% {
+                opacity: 0;
+                transform: scale(26);
+              }
+            }
+
+            .x-splash-backdrop {
+              animation: xSplashBackdrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+
+            .x-splash-logo {
+              will-change: transform, opacity;
+              animation: xSplashLogo 850ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              .x-splash-backdrop {
+                animation: none;
+                opacity: 1;
+              }
+              .x-splash-logo {
+                animation: none;
+                transform: scale(1);
+                opacity: 1;
+              }
+            }
+          `}</style>
+
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="Loading your dashboard"
+            className="x-splash-backdrop pointer-events-none fixed inset-0 z-[9990] flex items-center justify-center overflow-hidden bg-background"
+          >
+            <img
+              src="/images/logo.png"
+              alt="Logo"
+              decoding="sync"
+              fetchPriority="high"
+              className="x-splash-logo h-28 w-28 object-contain sm:h-36 sm:w-36"
+            />
+          </div>
+        </>
       )}
     </>,
     document.body,
@@ -164,10 +227,12 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
 
       showToast('Account created successfully', 'success')
       setNavigating(true)
+      router.prefetch('/learner/dashboard')
+
       redirectTimer.current = setTimeout(() => {
         router.replace('/learner/dashboard')
         router.refresh()
-      }, 800)
+      }, 420)
     } catch {
       setNavigating(false)
       showToast('Something went wrong. Please try again.', 'error')
@@ -215,7 +280,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                   />
                 </div>
                 {errors.first_name && (
-                  <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                  <p className="text-xs text-[var(--danger-fg)]">
                     {errors.first_name.message}
                   </p>
                 )}
@@ -236,7 +301,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                   />
                 </div>
                 {errors.last_name && (
-                  <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                  <p className="text-xs text-[var(--danger-fg)]">
                     {errors.last_name.message}
                   </p>
                 )}
@@ -259,7 +324,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                 />
               </div>
               {errors.email && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.email.message}
                 </p>
               )}
@@ -286,7 +351,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                 </div>
               </div>
               {errors.phone && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.phone.message}
                 </p>
               )}
@@ -310,7 +375,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                 </Select>
               </div>
               {errors.class_id && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.class_id.message}
                 </p>
               )}
@@ -340,7 +405,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                 </button>
               </div>
               {errors.password && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.password.message}
                 </p>
               )}
@@ -370,7 +435,7 @@ export function RegisterForm({ classes }: { classes: Class[] }) {
                 </button>
               </div>
               {errors.confirm_password && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.confirm_password.message}
                 </p>
               )}

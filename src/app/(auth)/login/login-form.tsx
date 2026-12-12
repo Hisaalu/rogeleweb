@@ -52,20 +52,83 @@ function LoginSplashOverlay({ visible }: { visible: boolean }) {
       />
 
       {visible && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-label="Loading your dashboard"
-          className="fixed inset-0 z-[9990] flex items-center justify-center bg-background"
-        >
-          <img
-            src="/images/logo.png"
-            alt="Logo"
-            decoding="sync"
-            fetchPriority="high"
-            className="h-32 w-32 object-contain sm:h-40 sm:w-40"
-          />
-        </div>
+        <>
+          <style>{`
+            @keyframes xSplashBackdrop {
+              0% {
+                opacity: 0;
+              }
+              18% {
+                opacity: 1;
+              }
+              76% {
+                opacity: 1;
+              }
+              100% {
+                opacity: 0;
+              }
+            }
+
+            @keyframes xSplashLogo {
+              0% {
+                opacity: 0;
+                transform: scale(0.82);
+              }
+              22% {
+                opacity: 1;
+                transform: scale(1);
+              }
+              44% {
+                opacity: 1;
+                transform: scale(0.84);
+              }
+              82% {
+                opacity: 1;
+                transform: scale(18);
+              }
+              100% {
+                opacity: 0;
+                transform: scale(26);
+              }
+            }
+
+            .x-splash-backdrop {
+              animation: xSplashBackdrop 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+
+            .x-splash-logo {
+              will-change: transform, opacity;
+              animation: xSplashLogo 850ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              .x-splash-backdrop {
+                animation: none;
+                opacity: 1;
+              }
+              .x-splash-logo {
+                animation: none;
+                transform: scale(1);
+                opacity: 1;
+              }
+            }
+          `}</style>
+
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="Loading your dashboard"
+            className="x-splash-backdrop pointer-events-none fixed inset-0 z-[9990] flex items-center justify-center overflow-hidden bg-background"
+          >
+            <img
+              src="/images/logo.png"
+              alt="Logo"
+              decoding="sync"
+              fetchPriority="high"
+              className="x-splash-logo h-28 w-28 object-contain sm:h-36 sm:w-36"
+            />
+          </div>
+        </>
       )}
     </>,
     document.body,
@@ -117,8 +180,14 @@ export function LoginForm() {
             ? '/teacher/dashboard'
             : '/learner/dashboard'
 
+      const targetRoute = nextPath || dest
+
       setNavigating(true)
-      router.replace(nextPath || dest)
+      router.prefetch(targetRoute)
+
+      window.setTimeout(() => {
+        router.replace(targetRoute)
+      }, 420)
     } catch {
       setNavigating(false)
       showToast('Something went wrong. Please try again.', 'error')
@@ -156,7 +225,7 @@ export function LoginForm() {
                 {...register('email')}
               />
               {errors.email && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.email.message}
                 </p>
               )}
@@ -184,7 +253,7 @@ export function LoginForm() {
                 </button>
               </div>
               {errors.password && (
-                <p className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+                <p className="text-xs text-[var(--danger-fg)]">
                   {errors.password.message}
                 </p>
               )}
