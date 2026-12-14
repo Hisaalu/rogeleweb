@@ -257,7 +257,7 @@ export function PaymentModal({
             <Button
               type="submit"
               disabled={submitting || loadingPreview}
-              {/* disabled={true} */}
+              //disabled={true}
               className="flex-1"
             >
               {submitting && <Loader2 size={14} className="mr-2 animate-spin" />}
