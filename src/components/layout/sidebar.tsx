@@ -18,7 +18,6 @@ import {
   Settings,
   LogOut,
   MoreVertical,
-  AlarmClock,
   type LucideIcon,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/brand/brand-logo'
@@ -67,11 +66,6 @@ const LEARNER_NAV: NavItem[] = [
   { label: 'Profile', href: '/learner/profile', icon: User },
   { label: 'Settings', href: '/learner/settings', icon: Settings },
 ]
-
-const accentBadgeStyle = {
-  backgroundColor: 'var(--brand-accent)',
-  color: '#ffffff',
-} as const
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
@@ -197,7 +191,6 @@ export const Sidebar = memo(function Sidebar({
   }
 
   const canUploadPhoto = user.role === 'teacher' || hasActiveSubscription
-  const hasPhoto = Boolean(avatarSrc && avatarSrc.trim())
 
   function handleAvatarClick() {
     if (uploadingPhoto) return
@@ -287,7 +280,6 @@ export const Sidebar = memo(function Sidebar({
               key={item.href}
               item={item}
               pathname={pathname}
-              hideBadge={item.href === analyticsHref && hintDismissed}
               unreadCount={item.isNotifications ? unreadCount : 0}
             />
           ))}
@@ -322,7 +314,7 @@ export const Sidebar = memo(function Sidebar({
               type="button"
               onClick={handleAvatarClick}
               disabled={uploadingPhoto}
-              aria-label="Click to add photo"
+              aria-label="Profile photo"
               title={
                 uploadingPhoto
                   ? 'Uploading...'
@@ -340,33 +332,16 @@ export const Sidebar = memo(function Sidebar({
               />
             </button>
 
-            {!hasPhoto ? (
-              <button
-                type="button"
-                onClick={handleAvatarClick}
-                disabled={uploadingPhoto}
-                style={accentBadgeStyle}
-                className="relative inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-semibold leading-none shadow-sm transition hover:opacity-90 disabled:opacity-60"
-              >
-                <span
-                  aria-hidden="true"
-                  style={{ backgroundColor: 'var(--brand-accent)' }}
-                  className="absolute -left-[3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45"
-                />
-                {uploadingPhoto ? 'Uploading...' : 'Click to add photo'}
-              </button>
-            ) : (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold leading-tight text-foreground">
-                  {uploadingPhoto ? 'Uploading...' : fullName}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold leading-tight text-foreground">
+                {uploadingPhoto ? 'Uploading...' : fullName}
+              </p>
+              {user.email && (
+                <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+                  {user.email}
                 </p>
-                {user.email && (
-                  <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
-                    {user.email}
-                  </p>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           <input
@@ -396,12 +371,10 @@ export const Sidebar = memo(function Sidebar({
 const NavLink = memo(function NavLink({
   item,
   pathname,
-  hideBadge,
   unreadCount = 0,
 }: {
   item: NavItem
   pathname: string
-  hideBadge: boolean
   unreadCount?: number
 }) {
   const active =
@@ -414,20 +387,19 @@ const NavLink = memo(function NavLink({
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex items-center gap-4 rounded-xl px-3.5 py-2.5 text-[18px] tracking-[-0.01em] transition',
+          'flex items-center gap-4 rounded-xl px-3.5 py-2.5 text-[18px] tracking-[-0.01em] transition hover:bg-muted/60',
           active
-            ? 'nav-active bg-muted/70 font-bold text-foreground'
-            : 'font-semibold text-foreground hover:bg-muted/60',
+            ? 'bg-muted/60 font-bold text-foreground'
+            : 'font-semibold text-foreground',
         )}
       >
         <span className="relative flex shrink-0 items-center justify-center">
           <Icon
             size={21}
-            strokeWidth={active ? 2.4 : 2.0}
-            className={cn(
-              'shrink-0',
-              active ? 'text-brand-accent' : 'text-foreground',
-            )}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={active ? 2.75 : 2.0}
+            className="shrink-0 text-foreground"
           />
           {item.isNotifications && unreadCount > 0 && (
             <span
@@ -443,19 +415,6 @@ const NavLink = memo(function NavLink({
         </span>
 
         <span className="truncate">{item.label}</span>
-
-        {item.isDiscount && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-brand-accent px-2 py-0.5 text-[13px] leading-none tracking-wider text-white shadow-sm">
-            <AlarmClock size={13} strokeWidth={2.2} className="shrink-0" />
-            <span>Offer</span>
-          </span>
-        )}
-
-        {item.isNew && !hideBadge && (
-          <span className="ml-auto shrink-0 rounded-sm bg-brand-accent px-2 py-0.5 text-[13px] leading-none tracking-wider text-white shadow-sm">
-            New
-          </span>
-        )}
       </Link>
     </li>
   )
