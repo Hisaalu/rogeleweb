@@ -27,10 +27,6 @@ import { Card } from '@/components/ui/card'
 import type { Lesson, LessonMaterial } from '@/types/lesson'
 
 const accentIcon = { color: 'var(--brand-accent)' } as const
-const accentBadgeStyle = {
-  backgroundColor: 'var(--brand-accent)',
-  color: '#ffffff',
-} as const
 const downloadBadgeBg = {
   backgroundColor: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
 } as const
@@ -68,7 +64,6 @@ export function LearnerLessonDetail({
   const teacherLabel = `Tr. ${lesson.teacher_name?.trim() || 'Rays of Grace'}`
   const shareSummary = `${lesson.title} by ${teacherLabel}`
 
-  const bookmarkHintLabel = 'Save to Library'
   const bookmarkButtonLabel = bookmarked ? 'Saved' : 'Save'
   const shareActionLabel = copied ? 'Copied' : 'Share'
 
@@ -133,11 +128,49 @@ export function LearnerLessonDetail({
     }
   }
 
+  const headerAction = (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={handleBookmark}
+        disabled={busy}
+        aria-label={bookmarkButtonLabel}
+        title={bookmarkButtonLabel}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80 disabled:opacity-50"
+      >
+        {busy ? (
+          <Loader2 size={16} className="animate-spin" style={accentIcon} />
+        ) : (
+          <Bookmark
+            size={16}
+            style={accentIcon}
+            fill={bookmarked ? 'currentColor' : 'none'}
+          />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={handleShare}
+        aria-label={`Share ${shareSummary}`}
+        title={shareActionLabel}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80"
+      >
+        {copied ? (
+          <Check size={16} style={{ color: 'var(--success-fg)' }} />
+        ) : (
+          <Share2 size={16} style={accentIcon} />
+        )}
+      </button>
+    </div>
+  )
+
   return (
     <>
       <PageHeader
         title="Lesson"
         fallbackHref="/learner/lessons"
+        action={headerAction}
       />
 
       <div className="mx-auto max-w-4xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
@@ -163,12 +196,6 @@ export function LearnerLessonDetail({
               <Calendar size={14} style={accentIcon} />
               {formatDate(lesson.created_at)}
             </span>
-            {edited && lesson.updated_at ? (
-              <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
-                <Pencil size={13} />
-                Updated {formatDate(lesson.updated_at)}
-              </span>
-            ) : null}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:gap-4 sm:text-sm">
@@ -192,69 +219,12 @@ export function LearnerLessonDetail({
                 {lesson.duration} min
               </span>
             ) : null}
-
-            <div className="relative">
-              {!bookmarked ? (
-                <span
-                  aria-hidden="true"
-                  style={accentBadgeStyle}
-                  className="pointer-events-none absolute -top-7 left-1/2 z-10 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none shadow-sm"
-                >
-                  {bookmarkHintLabel}
-                  <span
-                    style={{ backgroundColor: 'var(--brand-accent)' }}
-                    className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45"
-                  />
-                </span>
-              ) : null}
-              <button
-                type="button"
-                onClick={handleBookmark}
-                disabled={busy}
-                aria-label={bookmarkButtonLabel}
-                title={bookmarkButtonLabel}
-                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-50"
-              >
-                {busy ? (
-                  <Loader2 size={14} className="animate-spin" style={accentIcon} />
-                ) : (
-                  <Bookmark
-                    size={14}
-                    style={accentIcon}
-                    fill={bookmarked ? 'currentColor' : 'none'}
-                  />
-                )}
-                <span className="hidden sm:inline">{bookmarkButtonLabel}</span>
-              </button>
-            </div>
-
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                style={accentBadgeStyle}
-                className="pointer-events-none absolute -top-7 left-1/2 z-10 inline-flex -translate-x-1/2 items-center whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none shadow-sm"
-              >
-                {shareActionLabel}
-                <span
-                  style={{ backgroundColor: 'var(--brand-accent)' }}
-                  className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45"
-                />
+            {edited && lesson.updated_at ? (
+              <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
+                <Pencil size={13} />
+                Updated {formatDate(lesson.updated_at)}
               </span>
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label={`Share ${shareSummary}`}
-                title={shareActionLabel}
-                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
-              >
-                {copied ? (
-                  <Check size={14} style={{ color: 'var(--success-fg)' }} />
-                ) : (
-                  <Share2 size={14} style={accentIcon} />
-                )}
-                <span className="hidden sm:inline">{shareActionLabel}</span>
-              </button>
-            </div>
+            ) : null}
           </div>
         </Card>
 
