@@ -110,7 +110,7 @@ export function LearnerDashboardView({
       <Card className="p-5 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               Welcome,
               <span
                 className="inline-block rounded-sm px-2.5 py-0.5"
