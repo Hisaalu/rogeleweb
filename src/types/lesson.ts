@@ -8,6 +8,7 @@ export interface Lesson {
   class_name?: string | null
   teacher_id?: number | null
   teacher_name?: string | null
+  teacher_profile_photo?: string | null
   video_url?: string | null
   duration?: number | null
   is_published: boolean

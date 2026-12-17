@@ -15,7 +15,6 @@ import {
   Paperclip,
   Pencil,
   Share2,
-  User,
 } from 'lucide-react'
 import { getYoutubeId, formatNumber, formatDate } from '@/lib/utils'
 import { toggleLessonBookmarkClient } from '@/lib/lessons.client'
@@ -24,12 +23,19 @@ import { PageHeader } from '@/components/layout/page-header'
 import { useToast } from '@/components/ui/toast-provider'
 import { PremiumGate } from '@/components/premium-gate'
 import { Card } from '@/components/ui/card'
+import { Avatar } from '@/components/ui/avatar'
 import type { Lesson, LessonMaterial } from '@/types/lesson'
 
 const accentIcon = { color: 'var(--brand-accent)' } as const
 const downloadBadgeBg = {
   backgroundColor: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
 } as const
+
+function getInitials(name?: string | null) {
+  if (!name) return 'RG'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase() || 'RG'
+}
 
 function isRealEdit(createdAt: string, updatedAt?: string | null): boolean {
   if (!updatedAt) return false
@@ -61,7 +67,8 @@ export function LearnerLessonDetail({
   const youtubeId = getYoutubeId(lesson.video_url)
   const edited = isRealEdit(lesson.created_at, lesson.updated_at)
   const canDownload = gateReason === null
-  const teacherLabel = `Tr. ${lesson.teacher_name?.trim() || 'Rays of Grace'}`
+  const teacherName = lesson.teacher_name?.trim() || 'Rays of Grace'
+  const teacherLabel = `Tr. ${teacherName}`
   const shareSummary = `${lesson.title} by ${teacherLabel}`
 
   const bookmarkButtonLabel = bookmarked ? 'Saved' : 'Save'
@@ -168,59 +175,109 @@ export function LearnerLessonDetail({
   return (
     <>
       <PageHeader
-        title="Lesson"
+        title={lesson.title}
         fallbackHref="/learner/lessons"
         action={headerAction}
       />
 
       <div className="mx-auto max-w-4xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
-        <Card className="p-4 sm:p-6">
-          <h1 className="break-words text-xl font-bold text-foreground sm:text-2xl">
-            {lesson.title}
-          </h1>
+        <Card className="overflow-hidden p-0">
+          <div className="border-b border-border p-4 sm:p-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <Avatar
+                  size={34}
+                  src={lesson.teacher_profile_photo}
+                  fallback={getInitials(teacherName)}
+                  className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">
+                    Teacher
+                  </p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {teacherLabel}
+                  </p>
+                </div>
+              </div>
 
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <GraduationCap size={14} style={accentIcon} />
-              {lesson.class_name ?? 'All Levels'}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <BookOpen size={14} style={accentIcon} />
-              {lesson.subject_name ?? 'General'}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <User size={14} style={accentIcon} />
-              {teacherLabel}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar size={14} style={accentIcon} />
-              {formatDate(lesson.created_at)}
-            </span>
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary sm:h-10 sm:w-10">
+                  <BookOpen size={15} className="sm:h-[18px] sm:w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">
+                    Subject
+                  </p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {lesson.subject_name ?? 'General'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary sm:h-10 sm:w-10">
+                  <GraduationCap size={15} className="sm:h-[18px] sm:w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">
+                    Class
+                  </p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {lesson.class_name ?? 'All Levels'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2.5 sm:gap-3 sm:p-4">
+                <div
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10"
+                  style={{
+                    backgroundColor:
+                      'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
+                    color: 'var(--brand-accent)',
+                  }}
+                >
+                  <Calendar size={15} className="sm:h-[18px] sm:w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground sm:text-[11px]">
+                    Date created
+                  </p>
+                  <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+                    {formatDate(lesson.created_at)}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:gap-4 sm:text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <Eye size={14} style={accentIcon} />
-              <span>{formatNumber(lesson.views)}</span>
-              <span className="hidden sm:inline">
-                view{lesson.views === 1 ? '' : 's'}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Paperclip size={14} style={accentIcon} />
-              <span>{lesson.materials_count}</span>
-              <span className="hidden sm:inline">
-                file{lesson.materials_count === 1 ? '' : 's'}
-              </span>
-            </span>
-            {lesson.duration ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground sm:px-6 sm:text-sm">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <span className="inline-flex items-center gap-1.5">
-                <Clock size={14} style={accentIcon} />
-                {lesson.duration} min
+                <Eye size={14} style={accentIcon} />
+                <span>{formatNumber(lesson.views)}</span>
+                <span className="hidden sm:inline">
+                  view{lesson.views === 1 ? '' : 's'}
+                </span>
               </span>
-            ) : null}
+              <span className="inline-flex items-center gap-1.5">
+                <Paperclip size={14} style={accentIcon} />
+                <span>{lesson.materials_count}</span>
+                <span className="hidden sm:inline">
+                  file{lesson.materials_count === 1 ? '' : 's'}
+                </span>
+              </span>
+              {lesson.duration ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={14} style={accentIcon} />
+                  {lesson.duration} min
+                </span>
+              ) : null}
+            </div>
+
             {edited && lesson.updated_at ? (
-              <span className="inline-flex items-center gap-1 font-medium text-brand-accent">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-accent">
                 <Pencil size={13} />
                 Updated {formatDate(lesson.updated_at)}
               </span>

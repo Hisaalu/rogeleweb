@@ -65,14 +65,6 @@ export async function listLessonsServer(params: {
   }
 }
 
-export async function getLessonServer(id: number): Promise<Lesson | null> {
-  try {
-    return await serverApiRequest<Lesson>(`/api/v1/lessons/${id}`)
-  } catch {
-    return null
-  }
-}
-
 export async function listBookmarksServer(): Promise<Lesson[]> {
   try {
     const res = await serverApiRequest<unknown>('/api/v1/lessons/bookmarks')
@@ -189,5 +181,71 @@ export async function listClassesServer(): Promise<Class[]> {
     return []
   } catch {
     return []
+  }
+}
+
+function extractPhotoUrl(obj: unknown): string | null {
+  if (!obj || typeof obj !== 'object') return null
+  const r = obj as Record<string, unknown>
+  const nested =
+    r.data && typeof r.data === 'object' ? (r.data as Record<string, unknown>) : r
+  const teacherObj =
+    nested.teacher && typeof nested.teacher === 'object'
+      ? (nested.teacher as Record<string, unknown>)
+      : null
+
+  const candidate =
+    nested.teacher_profile_photo ??
+    nested.teacher_photo ??
+    nested.profile_photo ??
+    nested.avatar_url ??
+    nested.avatar ??
+    teacherObj?.profile_photo ??
+    teacherObj?.avatar_url ??
+    null
+
+  return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : null
+}
+
+function normalizeLesson(raw: unknown): Lesson | null {
+  if (!raw || typeof raw !== 'object') return null
+  const record = raw as Record<string, unknown>
+  const nested =
+    record.data && typeof record.data === 'object'
+      ? (record.data as Record<string, unknown>)
+      : record
+
+  return {
+    ...(nested as unknown as Lesson),
+    teacher_profile_photo: extractPhotoUrl(raw),
+  }
+}
+
+export async function getLessonServer(id: number): Promise<Lesson | null> {
+  try {
+    const res = await serverApiRequest<unknown>(`/api/v1/lessons/${id}`)
+    const lesson = normalizeLesson(res)
+    if (!lesson) return null
+
+    if (!lesson.teacher_profile_photo && lesson.teacher_id) {
+      for (const path of [
+        `/api/v1/users/${lesson.teacher_id}`,
+        `/api/v1/teachers/${lesson.teacher_id}`,
+      ]) {
+        try {
+          const userRes = await serverApiRequest<unknown>(path)
+          const photo = extractPhotoUrl(userRes)
+          if (photo) {
+            lesson.teacher_profile_photo = photo
+            break
+          }
+        } catch {
+        }
+      }
+    }
+
+    return lesson
+  } catch {
+    return null
   }
 }
