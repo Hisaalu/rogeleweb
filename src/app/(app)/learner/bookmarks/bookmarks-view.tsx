@@ -88,6 +88,8 @@ function SavedHomeworkBookmarkButton({
     }
   }
 
+  const label = bookmarked ? 'Saved' : 'Save'
+
   return (
     <button
       type="button"
@@ -95,7 +97,7 @@ function SavedHomeworkBookmarkButton({
       disabled={busy}
       aria-label={bookmarked ? 'Remove homework from Library' : 'Save homework to Library'}
       title={bookmarked ? 'Saved' : 'Save to Library'}
-      className="inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-50"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-50"
     >
       {busy ? (
         <Loader2 size={14} className="animate-spin text-brand-accent" />
@@ -106,6 +108,7 @@ function SavedHomeworkBookmarkButton({
           fill={bookmarked ? 'currentColor' : 'none'}
         />
       )}
+      <span>{label}</span>
     </button>
   )
 }
@@ -158,19 +161,22 @@ function SavedHomeworkShareButton({
     }
   }
 
+  const label = copied ? 'Copied' : 'Share'
+
   return (
     <button
       type="button"
       onClick={handleShare}
       aria-label={`Share ${title}`}
-      title={copied ? 'Copied' : 'Share'}
-      className="inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
+      title={label}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
     >
       {copied ? (
         <Check size={14} className="text-success-fg" />
       ) : (
         <Share2 size={14} className="text-brand-accent" />
       )}
+      <span>{label}</span>
     </button>
   )
 }

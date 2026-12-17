@@ -3,12 +3,14 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard,
   BookOpen,
   BookmarkCheck,
   ClipboardList,
   HelpCircle,
+  Bell,
   Rocket,
   User,
   Users,
@@ -22,6 +24,7 @@ import {
 import { BrandLogo } from '@/components/brand/brand-logo'
 import { Avatar } from '@/components/ui/avatar'
 import { useToast } from '@/components/ui/toast-provider'
+import { getUnreadCountClient } from '@/lib/notifications.client'
 import { uploadAvatarClient } from '@/lib/profile.client'
 import { getInitials, cn } from '@/lib/utils'
 import {
@@ -37,6 +40,7 @@ interface NavItem {
   icon: LucideIcon
   isNew?: boolean
   isDiscount?: boolean
+  isNotifications?: boolean
 }
 
 const TEACHER_NAV: NavItem[] = [
@@ -46,6 +50,7 @@ const TEACHER_NAV: NavItem[] = [
   { label: 'Lessons', href: '/teacher/lessons', icon: BookOpen },
   { label: 'Quizzes', href: '/teacher/quizzes', icon: HelpCircle },
   { label: 'Homework', href: '/teacher/homework', icon: ClipboardList },
+  { label: 'Notifications', href: '/notifications', icon: Bell, isNotifications: true },
   { label: 'Profile', href: '/teacher/profile', icon: User },
   { label: 'Settings', href: '/teacher/settings', icon: Settings },
 ]
@@ -57,6 +62,7 @@ const LEARNER_NAV: NavItem[] = [
   { label: 'Lessons', href: '/learner/lessons', icon: BookOpen },
   { label: 'Quizzes', href: '/learner/quizzes', icon: HelpCircle },
   { label: 'Homework', href: '/learner/homework', icon: ClipboardList },
+  { label: 'Notifications', href: '/notifications', icon: Bell, isNotifications: true },
   { label: 'Library', href: '/learner/bookmarks', icon: BookmarkCheck },
   { label: 'Profile', href: '/learner/profile', icon: User },
   { label: 'Settings', href: '/learner/settings', icon: Settings },
@@ -116,9 +122,18 @@ export const Sidebar = memo(function Sidebar({
     user.profile_photo,
   )
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [isScrolling, setIsScrolling] = useState(false)
 
   const menuContainerRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const { data: unreadCount = 0 } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: getUnreadCountClient,
+    refetchInterval: 30_000,
+    staleTime: 10_000,
+  })
 
   useEffect(() => {
     setAvatarSrc(user.profile_photo)
@@ -161,6 +176,18 @@ export const Sidebar = memo(function Sidebar({
       document.removeEventListener('keydown', onKey)
     }
   }, [menuOpen])
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+    }
+  }, [])
+
+  function handleNavScroll() {
+    setIsScrolling(true)
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => setIsScrolling(false), 700)
+  }
 
   async function handleLogout() {
     setMenuOpen(false)
@@ -243,7 +270,17 @@ export const Sidebar = memo(function Sidebar({
         </Link>
       </div>
 
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-5">
+      <nav
+        aria-label="Sidebar navigation"
+        onScroll={handleNavScroll}
+        className={cn(
+          'flex-1 overflow-y-auto px-2.5 py-2.5 transition-colors',
+          '[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full',
+          isScrolling
+            ? '[scrollbar-color:hsl(var(--border))_transparent] [&::-webkit-scrollbar-thumb]:bg-border'
+            : '[scrollbar-color:transparent_transparent] [&::-webkit-scrollbar-thumb]:bg-transparent hover:[scrollbar-color:hsl(var(--border))_transparent] hover:[&::-webkit-scrollbar-thumb]:bg-border',
+        )}
+      >
         <ul className="space-y-1">
           {items.map((item) => (
             <NavLink
@@ -251,6 +288,7 @@ export const Sidebar = memo(function Sidebar({
               item={item}
               pathname={pathname}
               hideBadge={item.href === analyticsHref && hintDismissed}
+              unreadCount={item.isNotifications ? unreadCount : 0}
             />
           ))}
         </ul>
@@ -263,13 +301,13 @@ export const Sidebar = memo(function Sidebar({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute bottom-full right-3 z-50 mb-2 w-44 overflow-hidden rounded-md border border-border bg-card p-1 shadow-xl"
+            className="absolute bottom-full right-3 z-50 mb-2 w-44 overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xl"
           >
             <button
               type="button"
               role="menuitem"
               onClick={handleLogout}
-              className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-bold transition hover:bg-danger-bg"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold transition hover:bg-danger-bg"
               style={{ color: 'var(--danger-fg)' }}
             >
               <LogOut size={16} className="shrink-0" />
@@ -278,7 +316,7 @@ export const Sidebar = memo(function Sidebar({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
@@ -297,8 +335,8 @@ export const Sidebar = memo(function Sidebar({
               <Avatar
                 src={avatarSrc}
                 fallback={getInitials(fullName)}
-                size={38}
-                className="h-[38px] w-[38px] ring-1 ring-border transition group-hover:opacity-90"
+                size={36}
+                className="h-9 w-9 ring-1 ring-border transition group-hover:opacity-90"
               />
             </button>
 
@@ -319,11 +357,11 @@ export const Sidebar = memo(function Sidebar({
               </button>
             ) : (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-foreground">
+                <p className="truncate text-sm font-bold leading-tight text-foreground">
                   {uploadingPhoto ? 'Uploading...' : fullName}
                 </p>
                 {user.email && (
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
                     {user.email}
                   </p>
                 )}
@@ -345,9 +383,9 @@ export const Sidebar = memo(function Sidebar({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label="Account options"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground transition hover:bg-muted"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition hover:bg-muted"
           >
-            <MoreVertical size={18} />
+            <MoreVertical size={17} />
           </button>
         </div>
       </div>
@@ -359,10 +397,12 @@ const NavLink = memo(function NavLink({
   item,
   pathname,
   hideBadge,
+  unreadCount = 0,
 }: {
   item: NavItem
   pathname: string
   hideBadge: boolean
+  unreadCount?: number
 }) {
   const active =
     pathname === item.href || pathname.startsWith(item.href + '/')
@@ -374,27 +414,45 @@ const NavLink = memo(function NavLink({
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex items-center gap-3 rounded-md px-4 py-2.5 text-[20px] font-semibold transition',
+          'flex items-center gap-4 rounded-xl px-3.5 py-2.5 text-[18px] tracking-[-0.01em] transition',
           active
-            ? 'nav-active font-bold'
-            : 'text-foreground hover:bg-muted',
+            ? 'nav-active bg-muted/70 font-bold text-foreground'
+            : 'font-semibold text-foreground hover:bg-muted/60',
         )}
       >
-        <Icon
-          size={25}
-          className={active ? 'text-brand-accent' : 'text-brand-accent/70'}
-        />
+        <span className="relative flex shrink-0 items-center justify-center">
+          <Icon
+            size={21}
+            strokeWidth={active ? 2.4 : 2.0}
+            className={cn(
+              'shrink-0',
+              active ? 'text-brand-accent' : 'text-foreground',
+            )}
+          />
+          {item.isNotifications && unreadCount > 0 && (
+            <span
+              className="absolute -right-2 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none tabular-nums text-white"
+              style={{
+                backgroundColor: 'var(--brand-accent)',
+                boxShadow: '0 0 0 1.5px hsl(var(--background))',
+              }}
+            >
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </span>
+
         <span className="truncate">{item.label}</span>
 
         {item.isDiscount && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-brand-accent px-2 py-0.5 text-[15px] leading-none tracking-wider text-white shadow-sm">
-            <AlarmClock size={14} strokeWidth={2.2} className="shrink-0" />
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-brand-accent px-2 py-0.5 text-[13px] leading-none tracking-wider text-white shadow-sm">
+            <AlarmClock size={13} strokeWidth={2.2} className="shrink-0" />
             <span>Offer</span>
           </span>
         )}
 
         {item.isNew && !hideBadge && (
-          <span className="ml-auto shrink-0 rounded-sm bg-brand-accent px-2 py-0.5 text-[15px] leading-none tracking-wider text-white shadow-sm">
+          <span className="ml-auto shrink-0 rounded-sm bg-brand-accent px-2 py-0.5 text-[13px] leading-none tracking-wider text-white shadow-sm">
             New
           </span>
         )}

@@ -23,8 +23,10 @@ export function NotificationBell({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [badgePulse, setBadgePulse] = useState(false)
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({})
   const ref = useRef<HTMLDivElement>(null)
+  const prevUnreadRef = useRef<number | null>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -36,6 +38,20 @@ export function NotificationBell({
     refetchInterval: 30_000,
     staleTime: 10_000,
   })
+
+  useEffect(() => {
+    if (
+      prevUnreadRef.current !== null &&
+      unreadCount > prevUnreadRef.current &&
+      unreadCount > 0
+    ) {
+      setBadgePulse(true)
+      const timer = setTimeout(() => setBadgePulse(false), 300)
+      prevUnreadRef.current = unreadCount
+      return () => clearTimeout(timer)
+    }
+    prevUnreadRef.current = unreadCount
+  }, [unreadCount])
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications', 'preview'],
@@ -110,6 +126,8 @@ export function NotificationBell({
     setOpen(false)
     router.push(viewAllHref)
   }
+
+  const badgeLabel = unreadCount > 20 ? '20+' : String(unreadCount)
 
   const popup = open ? (
     <div className="pointer-events-none fixed inset-0 z-[100] flex flex-col justify-end sm:items-end sm:justify-start sm:pr-4 sm:pt-[72px]">
@@ -192,7 +210,11 @@ export function NotificationBell({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Notifications"
+        aria-label={
+          unreadCount > 0
+            ? `Notifications (${unreadCount} unread)`
+            : 'Notifications'
+        }
         aria-expanded={open}
         className={cn(
           'relative flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground sm:h-10 sm:w-10',
@@ -202,13 +224,18 @@ export function NotificationBell({
         <Bell size={compact ? 18 : 20} />
         {unreadCount > 0 && (
           <span
-            className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white shadow-sm"
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none tabular-nums text-white transition-transform duration-200',
+              unreadCount > 9 && 'w-auto min-w-[20px] px-1',
+              badgePulse && 'scale-110'
+            )}
             style={{
               backgroundColor: 'var(--brand-accent)',
-              border: '2px solid hsl(var(--background))'
+              boxShadow: '0 0 0 1.5px hsl(var(--background))',
             }}
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {badgeLabel}
           </span>
         )}
       </button>

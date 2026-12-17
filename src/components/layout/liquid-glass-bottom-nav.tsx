@@ -318,10 +318,8 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
                         boxShadow: '0 0 0 1.5px hsl(var(--background))',
                       }}
                     >
-                      {unreadCount > UNREAD_BADGE_CAP
-                        ? `${UNREAD_BADGE_CAP}+`
-                        : unreadCount}
-                    </span>
+            {unreadCount > 20 ? '20+' : unreadCount}
+          </span>
                   )}
                 </span>
 

@@ -146,11 +146,15 @@ export function LearnerLessonDetail({
         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80 disabled:opacity-50"
       >
         {busy ? (
-          <Loader2 size={16} className="animate-spin" style={accentIcon} />
+          <Loader2
+            size={16}
+            className="animate-spin"
+            style={bookmarked ? accentIcon : undefined}
+          />
         ) : (
           <Bookmark
             size={16}
-            style={accentIcon}
+            style={bookmarked ? accentIcon : undefined}
             fill={bookmarked ? 'currentColor' : 'none'}
           />
         )}
@@ -166,7 +170,7 @@ export function LearnerLessonDetail({
         {copied ? (
           <Check size={16} style={{ color: 'var(--success-fg)' }} />
         ) : (
-          <Share2 size={16} style={accentIcon} />
+          <Share2 size={16} />
         )}
       </button>
     </div>

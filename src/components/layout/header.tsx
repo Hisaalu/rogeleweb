@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { Menu, Rocket } from 'lucide-react'
 import { useBranding } from '@/components/brand/brand-provider'
 import { UserMenu } from './user-menu'
-import { NotificationBell } from '@/components/notifications/notification-bell'
 import type { SessionUser } from '@/lib/auth'
 
 export function Header({
@@ -74,7 +73,6 @@ export function Header({
           </Link>
         )}
 
-        <NotificationBell compact />
         <UserMenu user={user} />
       </div>
     </header>

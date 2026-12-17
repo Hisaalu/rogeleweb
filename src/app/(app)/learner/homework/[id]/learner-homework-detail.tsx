@@ -22,6 +22,8 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
 
+const accentIcon = { color: 'var(--brand-accent)' } as const
+
 function getInitials(first?: string | null, last?: string | null) {
   return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '?'
 }
@@ -68,11 +70,15 @@ function HomeworkDetailBookmarkButton({
       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80 disabled:opacity-50"
     >
       {busy ? (
-        <Loader2 size={16} className="animate-spin text-brand-accent" />
+        <Loader2
+          size={16}
+          className="animate-spin"
+          style={bookmarked ? accentIcon : undefined}
+        />
       ) : (
         <Bookmark
           size={16}
-          className="text-brand-accent"
+          style={bookmarked ? accentIcon : undefined}
           fill={bookmarked ? 'currentColor' : 'none'}
         />
       )}
@@ -137,9 +143,9 @@ function HomeworkDetailShareButton({
       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80"
     >
       {copied ? (
-        <Check size={16} className="text-success-fg" />
+        <Check size={16} style={{ color: 'var(--success-fg)' }} />
       ) : (
-        <Share2 size={16} className="text-brand-accent" />
+        <Share2 size={16} />
       )}
     </button>
   )
