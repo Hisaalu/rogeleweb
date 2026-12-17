@@ -5,7 +5,7 @@ import Link from 'next/link'
 import {
   BookOpen,
   HelpCircle,
-  CreditCard,
+  Rocket,
   Calendar,
   Clock,
   ArrowUpRight,
@@ -254,13 +254,13 @@ export function LearnerDashboardView({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NavCard
-            href={hasAccess ? '/learner/lessons' : '#'}
+            href={hasAccess ? '/learner/homework' : '#'}
             icon={<BookOpen size={26} />}
-            title="Lesson Notes"
+            title="Notes and assignments"
             description={
               hasAccess
-                ? 'Access all lessons and notes'
-                : 'Subscribe to access lessons'
+                ? 'Access everything'
+                : 'Subscribe to access everything'
             }
             locked={!hasAccess}
             variant="outline"
@@ -268,14 +268,14 @@ export function LearnerDashboardView({
           <NavCard
             href={hasAccess ? '/learner/quizzes' : '#'}
             icon={<HelpCircle size={26} />}
-            title="Practice Quizzes"
-            description={!hasAccess ? 'Subscribe to access quizzes' : quizDescription}
+            title="Practice timed quizzes"
+            description={!hasAccess ? 'Subscribe to test your brain' : quizDescription}
             locked={!hasAccess}
             variant="outline"
           />
           <NavCard
             href="/learner/subscription"
-            icon={<CreditCard size={24} />}
+            icon={<Rocket size={24} />}
             title="Subscription"
             description={
               hasActiveSubscription
