@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { CreditCard, Loader2, X } from 'lucide-react'
+import { Loader2, Rocket, X } from 'lucide-react'
 import { initiatePaymentClient, getPaymentStatusClient, previewPaymentClient } from '@/lib/payments.client'
 import type { PaymentMethod, SubscriptionPlan } from '@/types/subscription'
 import { formatMoneyUGX } from '@/lib/format-money'
@@ -62,8 +62,14 @@ function NetworkIcon({
       style={{
         width: size,
         height: size,
-        backgroundColor: method === 'airtel' ? '#E40000' : '#FFCB05',
-        color: method === 'airtel' ? '#ffffff' : '#111827',
+        backgroundColor:
+          method === 'airtel'
+            ? 'var(--airtel-color, #E40000)'
+            : 'var(--mtn-color, #FFCB05)',
+        color:
+          method === 'airtel'
+            ? 'var(--airtel-ink, #ffffff)'
+            : 'var(--mtn-ink, #111827)',
       }}
       className="inline-flex shrink-0 items-center justify-center rounded-sm text-[9px] font-extrabold leading-none"
     >
@@ -223,7 +229,7 @@ export function PaymentModal({
           style={{ backgroundColor: 'var(--brand-primary)' }}
         >
           <h3 className="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
-            <CreditCard size={18} />
+            <Rocket size={18} />
             Complete Payment
           </h3>
           <button
@@ -239,7 +245,7 @@ export function PaymentModal({
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div className="rounded-md bg-muted/50 p-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You&apos;re subscribing to the
+              You&apos;re subscribing to
             </p>
             <p className="mt-1 text-base font-bold text-foreground">{plan.name} Plan</p>
 
