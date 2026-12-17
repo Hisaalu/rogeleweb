@@ -11,6 +11,7 @@ export interface Homework {
   teacher_profile_photo?: string | null
   due_date: string
   is_active: boolean
+  is_bookmarked?: boolean
   submissions_count?: number
   created_at: string
   submission?: HomeworkSubmission | null

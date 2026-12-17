@@ -144,3 +144,11 @@ export async function submitHomeworkClient(homeworkId: number, textAnswer: strin
 export async function deleteSubmissionClient(submissionId: number): Promise<void> {
   await proxyJson(`/homework/submissions/${submissionId}`, { method: 'DELETE' })
 }
+
+export async function toggleHomeworkBookmarkClient(
+  homeworkId: number,
+): Promise<{ bookmarked: boolean }> {
+  return proxyJson<{ bookmarked: boolean }>(`/homework/${homeworkId}/bookmark`, {
+    method: 'POST',
+  })
+}

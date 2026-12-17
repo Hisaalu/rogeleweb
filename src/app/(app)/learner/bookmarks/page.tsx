@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getSessionUser } from '@/lib/auth'
 import { listBookmarksPagedServer, listSubjectsServer } from '@/lib/lessons.server'
+import { listBookmarkedHomeworksServer } from '@/lib/homework.server'
 import { PremiumGate } from '@/components/premium-gate'
 import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { BookmarksView } from './bookmarks-view'
@@ -29,9 +30,10 @@ async function BookmarksContent({
   q: string
   subjectId?: number
 }) {
-  const [result, subjects] = await Promise.all([
+  const [result, subjects, bookmarkedHomeworks] = await Promise.all([
     listBookmarksPagedServer({ page: 1, per_page: 100 }),
     listSubjectsServer(classId),
+    listBookmarkedHomeworksServer(),
   ])
 
   let filtered = result.lessons
@@ -46,6 +48,18 @@ async function BookmarksContent({
     filtered = filtered.filter((l) => l.subject_id === subjectId)
   }
 
+  let filteredHomeworks = bookmarkedHomeworks
+  if (q) {
+    filteredHomeworks = filteredHomeworks.filter(
+      (hw) =>
+        hw.title.toLowerCase().includes(q) ||
+        (hw.description && hw.description.toLowerCase().includes(q)),
+    )
+  }
+  if (subjectId) {
+    filteredHomeworks = filteredHomeworks.filter((hw) => hw.subject_id === subjectId)
+  }
+
   const per_page = 12
   const total = filtered.length
   const last_page = Math.max(1, Math.ceil(total / per_page))
@@ -55,6 +69,7 @@ async function BookmarksContent({
   return (
     <BookmarksView
       lessons={paginated}
+      homeworks={filteredHomeworks}
       subjects={subjects}
       meta={{ page, per_page, total, last_page }}
       currentPage={page}

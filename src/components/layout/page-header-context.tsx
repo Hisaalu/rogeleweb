@@ -7,7 +7,7 @@ export interface ActivePageHeader {
   fallbackHref?: string
   action?: ReactNode
   strict?: boolean
-  hideBack?: boolean // ADD THIS
+  hideBack?: boolean
 }
 
 interface PageHeaderContextValue {

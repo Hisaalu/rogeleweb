@@ -127,3 +127,16 @@ export async function listSubmissionsServer(homeworkId: number): Promise<Homewor
     return []
   }
 }
+
+export async function listBookmarkedHomeworksServer(): Promise<Homework[]> {
+  try {
+    const res = await serverApiRequest<unknown>('/api/v1/homework/bookmarks')
+    const items = parseList<Homework>(res, 1, 100).items
+    return items.map((hw) => ({
+      ...hw,
+      is_bookmarked: true,
+    }))
+  } catch {
+    return []
+  }
+}
