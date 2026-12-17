@@ -78,6 +78,7 @@ export function AppShell({
   children,
 }: {
   user: SessionUser
+  isPro?: boolean
   isInTrial?: boolean
   hasActiveSubscription?: boolean
   children: React.ReactNode

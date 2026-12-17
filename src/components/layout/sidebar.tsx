@@ -437,7 +437,7 @@ const NavLink = memo(function NavLink({
                 boxShadow: '0 0 0 1.5px hsl(var(--background))',
               }}
             >
-              {unreadCount > 9 ? '9+' : unreadCount}
+              {unreadCount > 20 ? '20+' : unreadCount}
             </span>
           )}
         </span>
