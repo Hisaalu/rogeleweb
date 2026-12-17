@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CreditCard, Loader2, X } from 'lucide-react'
 import { initiatePaymentClient, getPaymentStatusClient, previewPaymentClient } from '@/lib/payments.client'
 import type { PaymentMethod, SubscriptionPlan } from '@/types/subscription'
@@ -10,11 +10,66 @@ import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast-provider'
 
+const NETWORK_LOGOS: Record<PaymentMethod, { src: string; label: string }> = {
+  airtel: {
+    src: 'https://cdn-webportal.airtelstream.net/website/airtel-money/uganda/assets/images/airtel-logo.png',
+    label: 'Airtel Money',
+  },
+  mtn: {
+    src: 'https://momo.mtn.com/wp-content/uploads/sites/15/2022/07/Group-360.png?w=360',
+    label: 'MTN Mobile Money',
+  },
+}
+
 function formatPhone(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 9)
   if (digits.length <= 3) return digits
   if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`
   return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+}
+
+function NetworkIcon({
+  method,
+  size = 18,
+}: {
+  method: PaymentMethod
+  size?: number
+}) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const { src, label } = NETWORK_LOGOS[method]
+
+  useEffect(() => {
+    setImgFailed(false)
+  }, [method])
+
+  if (!imgFailed) {
+    return (
+      <img
+        src={src}
+        alt={label}
+        width={size}
+        height={size}
+        onError={() => setImgFailed(true)}
+        style={{ width: size, height: size }}
+        className="shrink-0 rounded-sm object-contain"
+      />
+    )
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: method === 'airtel' ? '#E40000' : '#FFCB05',
+        color: method === 'airtel' ? '#ffffff' : '#111827',
+      }}
+      className="inline-flex shrink-0 items-center justify-center rounded-sm text-[9px] font-extrabold leading-none"
+    >
+      {method === 'airtel' ? 'A' : 'M'}
+    </span>
+  )
 }
 
 const POLL_INTERVAL_MS = 3000
@@ -38,6 +93,18 @@ export function PaymentModal({
 
   const [amountToPay, setAmountToPay] = useState<number | null>(null)
   const [loadingPreview, setLoadingPreview] = useState(true)
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  function clearPollInterval() {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current)
+      pollIntervalRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    return () => clearPollInterval()
+  }, [])
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
@@ -71,6 +138,7 @@ export function PaymentModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    clearPollInterval()
     setError(null)
     setStatusText(null)
 
@@ -96,19 +164,19 @@ export function PaymentModal({
 
       let attempts = 0
       const paymentId = res.payment.id
-      const interval = setInterval(async () => {
+      pollIntervalRef.current = setInterval(async () => {
         attempts++
         try {
           const p = await getPaymentStatusClient(paymentId)
           if (p.status === 'completed') {
-            clearInterval(interval)
+            clearPollInterval()
             setStatusText('Payment confirmed!')
             showToast('Payment confirmed!', 'success', { title: 'Payment successful' })
             setTimeout(() => onSuccess(), 800)
             return
           }
           if (p.status === 'failed') {
-            clearInterval(interval)
+            clearPollInterval()
             const failMsg = 'Payment failed. Please use Airtel!'
             setError(failMsg)
             showToast(failMsg, 'error', { title: 'Payment failed' })
@@ -119,7 +187,7 @@ export function PaymentModal({
         } catch {
         }
         if (attempts >= MAX_POLLS) {
-          clearInterval(interval)
+          clearPollInterval()
           const slowMsg = 'Payment is taking longer. Check your notifications.'
           setError(slowMsg)
           showToast(slowMsg, 'info', { title: 'Still processing', duration: 4500 })
@@ -128,6 +196,7 @@ export function PaymentModal({
         }
       }, POLL_INTERVAL_MS)
     } catch (err) {
+      clearPollInterval()
       const errMsg = err instanceof Error ? err.message : 'Could not initiate payment'
       setError(errMsg)
       showToast(errMsg, 'error', { title: 'Payment error' })
@@ -170,7 +239,7 @@ export function PaymentModal({
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div className="rounded-md bg-muted/50 p-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You&apos;re subscribing to
+              You&apos;re subscribing to the
             </p>
             <p className="mt-1 text-base font-bold text-foreground">{plan.name} Plan</p>
 
@@ -186,9 +255,55 @@ export function PaymentModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Payment Network
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-sm font-medium text-foreground">
+                Payment Network
+              </label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setMethod('airtel')}
+                  style={
+                    method === 'airtel'
+                      ? {
+                          borderColor: 'var(--brand-accent)',
+                          boxShadow: '0 0 0 1px var(--brand-accent)',
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition ${
+                    method === 'airtel'
+                      ? 'bg-muted text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <NetworkIcon method="airtel" size={16} />
+                  <span>Airtel</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setMethod('mtn')}
+                  style={
+                    method === 'mtn'
+                      ? {
+                          borderColor: 'var(--brand-accent)',
+                          boxShadow: '0 0 0 1px var(--brand-accent)',
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition ${
+                    method === 'mtn'
+                      ? 'bg-muted text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <NetworkIcon method="mtn" size={16} />
+                  <span>MTN</span>
+                </button>
+              </div>
+            </div>
             <Select
               value={method}
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
@@ -204,14 +319,15 @@ export function PaymentModal({
               Mobile Money Phone Number
             </label>
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-[60px] shrink-0 items-center justify-center rounded-md border border-input bg-muted text-sm text-muted-foreground">
-                +256
+              <span className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-input bg-muted px-2.5 text-sm text-muted-foreground">
+                <NetworkIcon method={method} size={16} />
+                <span>+256</span>
               </span>
               <Input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(formatPhone(e.target.value))}
-                placeholder="752 123 456"
+                placeholder={method === 'airtel' ? '752 123 456' : '772 123 456'}
                 disabled={submitting || loadingPreview}
               />
             </div>
