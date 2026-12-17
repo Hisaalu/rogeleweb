@@ -5,10 +5,14 @@ import { useRouter } from 'nextjs-toploader/app'
 import {
   Info, AlignLeft, Paperclip, Award,
   Trash2, UploadCloud, Download, FileText, AlertTriangle,
-  BookOpen, GraduationCap, Calendar
+  BookOpen, GraduationCap, Calendar, Bookmark, Loader2, Share2, Check
 } from 'lucide-react'
 import type { Homework, HomeworkAttachment, HomeworkSubmission } from '@/types/homework'
-import { submitHomeworkClient, deleteSubmissionClient } from '@/lib/homework.client'
+import {
+  submitHomeworkClient,
+  deleteSubmissionClient,
+  toggleHomeworkBookmarkClient,
+} from '@/lib/homework.client'
 import { materialDownloadUrl, formatFileSize } from '@/lib/materials'
 import { PageHeader } from '@/components/layout/page-header'
 import { useToast } from '@/components/ui/toast-provider'
@@ -20,6 +24,125 @@ import { Avatar } from '@/components/ui/avatar'
 
 function getInitials(first?: string | null, last?: string | null) {
   return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '?'
+}
+
+function HomeworkDetailBookmarkButton({
+  homeworkId,
+  initialBookmarked,
+}: {
+  homeworkId: number
+  initialBookmarked: boolean
+}) {
+  const { showToast } = useToast()
+  const [bookmarked, setBookmarked] = useState(initialBookmarked)
+  const [busy, setBusy] = useState(false)
+
+  async function handleToggle(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (busy) return
+    setBusy(true)
+    try {
+      const res = await toggleHomeworkBookmarkClient(homeworkId)
+      setBookmarked(res.bookmarked)
+      if (res.bookmarked) {
+        showToast('Homework added to your Library!', 'success', { title: 'Saved for later' })
+      } else {
+        showToast('Homework removed from Library!', 'info')
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not update Library!'
+      showToast(message, 'error', { title: 'Library update failed!' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      disabled={busy}
+      aria-label={bookmarked ? 'Remove homework from Library' : 'Save homework to Library'}
+      title={bookmarked ? 'Saved' : 'Save to Library'}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80 disabled:opacity-50"
+    >
+      {busy ? (
+        <Loader2 size={16} className="animate-spin text-brand-accent" />
+      ) : (
+        <Bookmark
+          size={16}
+          className="text-brand-accent"
+          fill={bookmarked ? 'currentColor' : 'none'}
+        />
+      )}
+    </button>
+  )
+}
+
+function HomeworkDetailShareButton({
+  homeworkId,
+  title,
+}: {
+  homeworkId: number
+  title: string
+}) {
+  const { showToast } = useToast()
+  const [copied, setCopied] = useState(false)
+
+  async function handleShare(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? new URL(`/learner/homework/${homeworkId}`, window.location.origin).toString()
+        : `/learner/homework/${homeworkId}`
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title,
+          text: title,
+          url: shareUrl,
+        })
+        return
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        setCopied(true)
+        showToast('Homework link copied to clipboard!', 'success')
+        setTimeout(() => setCopied(false), 2000)
+      } else {
+        showToast(shareUrl, 'info', { title: 'Copy homework link' })
+      }
+    } catch {
+      showToast('Could not share homework link!', 'error')
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleShare}
+      aria-label={`Share ${title}`}
+      title={copied ? 'Copied' : 'Share'}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80"
+    >
+      {copied ? (
+        <Check size={16} className="text-success-fg" />
+      ) : (
+        <Share2 size={16} className="text-brand-accent" />
+      )}
+    </button>
+  )
 }
 
 function SubmittedWorkSection({
@@ -215,21 +338,33 @@ export function LearnerHomeworkDetail({
     }
   }
 
-  const headerAction = isGraded ? (
-    <span
-      className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider text-white shadow-sm sm:px-3 sm:text-xs"
-      style={{ backgroundColor: 'var(--success-border)' }}
-    >
-      Graded
-    </span>
-  ) : isSubmitted ? (
-    <span
-      className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider text-white shadow-sm sm:px-3 sm:text-xs"
-      style={{ backgroundColor: 'var(--brand-accent)' }}
-    >
-      Submitted
-    </span>
-  ) : null
+  const headerAction = (
+    <div className="flex items-center gap-1.5">
+      {isGraded ? (
+        <span
+          className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider text-white shadow-sm sm:px-3 sm:text-xs"
+          style={{ backgroundColor: 'var(--success-border)' }}
+        >
+          Graded
+        </span>
+      ) : isSubmitted ? (
+        <span
+          className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider text-white shadow-sm sm:px-3 sm:text-xs"
+          style={{ backgroundColor: 'var(--brand-accent)' }}
+        >
+          Submitted
+        </span>
+      ) : null}
+      <HomeworkDetailBookmarkButton
+        homeworkId={homework.id}
+        initialBookmarked={Boolean(homework.is_bookmarked)}
+      />
+      <HomeworkDetailShareButton
+        homeworkId={homework.id}
+        title={homework.title}
+      />
+    </div>
+  )
 
   return (
     <>
