@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import {
+  Clock,
+  AlertCircle,
   ArrowRight,
   BookOpen,
   Bookmark,
@@ -588,10 +590,10 @@ export function BookmarksView({
                   </div>
 
                   <p className="mb-4 line-clamp-2 text-[13px] text-muted-foreground sm:text-sm">
-                    {hw.description || 'No description provided.'}
+                    {hw.description || 'No description provided'}
                   </p>
 
-                  {isGraded && submission?.grade !== undefined && (
+                  {isGraded && submission?.grade !== undefined ? (
                     <div className="mb-4 flex items-center justify-between rounded-md border border-success-border/30 bg-success-bg px-3 py-2">
                       <div className="flex items-center gap-2">
                         <Star size={16} className="text-success-fg" />
@@ -602,6 +604,34 @@ export function BookmarksView({
                       <span className="text-xs font-medium text-success-fg/80">
                         Final Score
                       </span>
+                    </div>
+                  ) : status === 'submitted' ? (
+                    <div className="mb-4 flex items-center justify-between rounded-md border border-brand-accent/30 bg-brand-accent/10 px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <Clock size={16} className="text-brand-accent" />
+                        <span className="text-sm font-bold text-brand-accent">
+                          Awaiting Grading
+                        </span>
+                      </div>
+                      <span className="text-xs font-medium text-brand-accent/80">
+                        Submitted
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      className={cn(
+                        'mb-4 flex items-center justify-between rounded-md border px-3 py-2',
+                        isLate
+                          ? 'border-danger-border/30 bg-danger-bg text-danger-fg'
+                          : 'border-warning-border/30 bg-warning-bg text-warning-fg',
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <AlertCircle size={16} />
+                        <span className="text-sm font-bold">
+                          {isLate ? 'Overdue · Not Attempted' : 'Not Attempted'}
+                        </span>
+                      </div>
                     </div>
                   )}
 

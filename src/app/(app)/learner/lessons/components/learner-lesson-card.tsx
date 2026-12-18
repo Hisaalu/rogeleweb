@@ -46,6 +46,9 @@ export function LearnerLessonCard({
   }, [lesson.is_bookmarked, lesson.id])
 
   const youtubeId = getYoutubeId(lesson.video_url)
+  const description = lesson.content?.trim()
+    ? truncate(lesson.content.trim(), 150)
+    : 'No description provided'
 
   const href = from
     ? `/learner/lessons/${lesson.id}?from=${encodeURIComponent(from)}`
@@ -160,13 +163,9 @@ export function LearnerLessonCard({
           </span>
         </div>
 
-        {lesson.content ? (
-          <p className="mb-5 flex-1 text-sm leading-relaxed text-muted-foreground">
-            {truncate(lesson.content, 150)}
-          </p>
-        ) : (
-          <div className="mb-5 flex-1" />
-        )}
+        <p className="mb-5 flex-1 text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
 
         <div className="mb-5 flex items-center justify-between gap-2 whitespace-nowrap border-y border-border py-2.5 text-xs text-muted-foreground sm:gap-4 sm:text-sm">
           <span className="inline-flex shrink-0 items-center gap-1">
