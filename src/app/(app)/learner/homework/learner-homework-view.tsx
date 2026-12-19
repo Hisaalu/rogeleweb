@@ -4,172 +4,16 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useSearchParams, usePathname } from 'next/navigation'
 import { useRouter } from 'nextjs-toploader/app'
-import {
-  AlertCircle,
-  ClipboardList,
-  Clock,
-  Star,
-  FileText,
-  Book,
-  Calendar,
-  GraduationCap,
-  ArrowRight,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  X,
-  Bookmark,
-  Loader2,
-  Share2,
-  Check,
-} from 'lucide-react'
+import { ClipboardList, Clock, Star, Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Homework } from '@/types/homework'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useToast } from '@/components/ui/toast-provider'
-import { toggleHomeworkBookmarkClient } from '@/lib/homework.client'
-import { cn } from '@/lib/utils'
-
-function submissionStatus(hw: Homework): 'pending' | 'submitted' | 'graded' {
-  if (hw.submission?.status === 'graded') return 'graded'
-  if (hw.submission?.status === 'submitted' || hw.submission?.status === 'late') return 'submitted'
-  return 'pending'
-}
-
-function statusBorderClass(status: 'pending' | 'submitted' | 'graded', isLate: boolean): string {
-  if (status === 'graded') return 'border-l-success-border'
-  if (status === 'submitted') return 'border-l-brand-accent'
-  if (isLate) return 'border-l-danger-border'
-  return 'border-l-warning-border'
-}
-
-function HomeworkBookmarkButton({
-  homeworkId,
-  initialBookmarked,
-}: {
-  homeworkId: number
-  initialBookmarked: boolean
-}) {
-  const { showToast } = useToast()
-  const [bookmarked, setBookmarked] = useState(initialBookmarked)
-  const [busy, setBusy] = useState(false)
-
-  async function handleToggle(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    if (busy) return
-    setBusy(true)
-    try {
-      const res = await toggleHomeworkBookmarkClient(homeworkId)
-      setBookmarked(res.bookmarked)
-      if (res.bookmarked) {
-        showToast('Homework added to your Library!', 'success', { title: 'Saved for later' })
-      } else {
-        showToast('Homework removed from Library!', 'info')
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not update Library!'
-      showToast(message, 'error', { title: 'Library update failed!' })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const label = bookmarked ? 'Saved' : 'Save'
-
-  return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      disabled={busy}
-      aria-label={bookmarked ? 'Remove homework from Library' : 'Save homework to Library'}
-      title={bookmarked ? 'Saved' : 'Save to Library'}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/70 hover:text-foreground disabled:opacity-50"
-    >
-      {busy ? (
-        <Loader2 size={14} className="animate-spin text-brand-accent" />
-      ) : (
-        <Bookmark
-          size={14}
-          className="text-brand-accent"
-          fill={bookmarked ? 'currentColor' : 'none'}
-        />
-      )}
-      <span>{label}</span>
-    </button>
-  )
-}
-
-function HomeworkShareButton({
-  homeworkId,
-  title,
-}: {
-  homeworkId: number
-  title: string
-}) {
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
-
-  async function handleShare(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-
-    const shareUrl =
-      typeof window !== 'undefined'
-        ? new URL(`/learner/homework/${homeworkId}`, window.location.origin).toString()
-        : `/learner/homework/${homeworkId}`
-
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title,
-          text: title,
-          url: shareUrl,
-        })
-        return
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return
-        }
-      }
-    }
-
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl)
-        setCopied(true)
-        showToast('Homework link copied to clipboard!', 'success')
-        setTimeout(() => setCopied(false), 2000)
-      } else {
-        showToast(shareUrl, 'info', { title: 'Copy homework link' })
-      }
-    } catch {
-      showToast('Could not share homework link!', 'error')
-    }
-  }
-
-  const label = copied ? 'Copied' : 'Share'
-
-  return (
-    <button
-      type="button"
-      onClick={handleShare}
-      aria-label={`Share ${title}`}
-      title={label}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
-    >
-      {copied ? (
-        <Check size={14} className="text-success-fg" />
-      ) : (
-        <Share2 size={14} className="text-brand-accent" />
-      )}
-      <span>{label}</span>
-    </button>
-  )
-}
+import {
+  LearnerHomeworkCard,
+  getHomeworkSubmissionStatus,
+} from './components/learner-homework-card'
 
 export function LearnerHomeworkView({
   homeworks,
@@ -192,8 +36,12 @@ export function LearnerHomeworkView({
   const [searchOpen, setSearchOpen] = useState(Boolean(initialQuery))
 
   const total = meta.total
-  const pending = homeworks.filter((h) => submissionStatus(h) === 'pending').length
-  const graded = homeworks.filter((h) => submissionStatus(h) === 'graded').length
+  const pending = homeworks.filter(
+    (h) => getHomeworkSubmissionStatus(h) === 'pending',
+  ).length
+  const graded = homeworks.filter(
+    (h) => getHomeworkSubmissionStatus(h) === 'graded',
+  ).length
 
   function setStatus(status: string) {
     const sp = new URLSearchParams(params.toString())
@@ -292,7 +140,11 @@ export function LearnerHomeworkView({
                 )}
               </div>
               <div className="flex gap-2">
-                <Button type="submit" disabled={isPending} className="flex-1 sm:flex-none">
+                <Button
+                  type="submit"
+                  disabled={isPending}
+                  className="flex-1 sm:flex-none"
+                >
                   {isPending ? 'Searching...' : 'Search'}
                 </Button>
                 {initialQuery && (
@@ -364,12 +216,18 @@ export function LearnerHomeworkView({
             </Button>
           </Link>
           <Link href={setStatus('pending')}>
-            <Button variant={currentStatus === 'pending' ? 'primary' : 'ghost'} size="sm">
+            <Button
+              variant={currentStatus === 'pending' ? 'primary' : 'ghost'}
+              size="sm"
+            >
               <Clock size={15} /> Pending
             </Button>
           </Link>
           <Link href={setStatus('graded')}>
-            <Button variant={currentStatus === 'graded' ? 'primary' : 'ghost'} size="sm">
+            <Button
+              variant={currentStatus === 'graded' ? 'primary' : 'ghost'}
+              size="sm"
+            >
               <Star size={15} /> Graded
             </Button>
           </Link>
@@ -401,170 +259,22 @@ export function LearnerHomeworkView({
               </>
             ) : (
               <>
-                <h3 className="text-xl font-bold text-foreground">No Homework Assigned</h3>
+                <h3 className="text-xl font-bold text-foreground">
+                  No Homework Assigned
+                </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  You don&apos;t have any homework at the moment. Check back later!
+                  You don&apos;t have any homework at the moment. Check back
+                  later!
                 </p>
               </>
             )}
           </Card>
         ) : (
           <>
-            <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-              {homeworks.map((hw) => {
-                const status = submissionStatus(hw)
-                const dueDate = new Date(hw.due_date)
-                const submission = hw.submission
-                const isLate = status === 'pending' && dueDate.getTime() < Date.now()
-                const isGraded = status === 'graded'
-
-                return (
-                  <Card
-                    key={hw.id}
-                    className={cn(
-                      'flex min-w-0 flex-col border-l-4 p-4 transition hover:-translate-y-1 hover:shadow-md sm:p-5',
-                      'h-full',
-                      statusBorderClass(status, isLate),
-                    )}
-                  >
-                    <div className="mb-3 flex items-start justify-between gap-2">
-                      <h3 className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold text-foreground sm:text-lg">
-                        <FileText
-                          size={16}
-                          className="shrink-0 text-brand-accent sm:size-[18px]"
-                        />
-                        <span className="truncate">{hw.title}</span>
-                      </h3>
-                      <div className="shrink-0">
-                        {isGraded ? (
-                          <span className="flex items-center gap-1 rounded-full bg-success-border px-2.5 py-1 text-[10px] font-bold tracking-wider text-white shadow-sm">
-                            <CheckCircle2 size={12} /> Graded
-                          </span>
-                        ) : status === 'submitted' ? (
-                          <span className="rounded-full bg-brand-accent/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-brand-accent sm:px-2.5 sm:py-1 sm:text-[10px]">
-                            Submitted
-                          </span>
-                        ) : isLate ? (
-                          <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[9px] font-bold tracking-wider text-danger-fg sm:px-2.5 sm:py-1 sm:text-[10px]">
-                            Late
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[9px] font-bold tracking-wider text-warning-fg sm:px-2.5 sm:py-1 sm:text-[10px]">
-                            Pending
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground sm:text-xs">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <Book
-                          size={12}
-                          className="shrink-0 text-brand-accent sm:size-[13px]"
-                        />
-                        <span className="truncate">{hw.subject_name}</span>
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Calendar
-                          size={12}
-                          className="shrink-0 text-brand-accent sm:size-[13px]"
-                        />
-                        <span className="whitespace-nowrap">
-                          Due: {dueDate.toLocaleDateString()}{' '}
-                          {dueDate.toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                      </span>
-                      {hw.class_name && (
-                        <span className="flex min-w-0 items-center gap-1">
-                          <GraduationCap
-                            size={12}
-                            className="shrink-0 text-brand-accent sm:size-[13px]"
-                          />
-                          <span className="truncate">{hw.class_name}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mb-4 line-clamp-2 text-[13px] text-muted-foreground sm:text-sm">
-                      {hw.description || 'No description provided'}
-                    </p>
-
-                    {isGraded && submission?.grade !== undefined ? (
-                      <div className="mb-4 flex items-center justify-between rounded-md border border-success-border/30 bg-success-bg px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <Star size={16} className="text-success-fg" />
-                          <span className="text-sm font-bold text-success-fg">
-                            {submission.grade}%
-                          </span>
-                        </div>
-                        <span className="text-xs font-medium text-success-fg/80">
-                          Final Score
-                        </span>
-                      </div>
-                    ) : status === 'submitted' ? (
-                      <div className="mb-4 flex items-center justify-between rounded-md border border-brand-accent/30 bg-brand-accent/10 px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <Clock size={16} className="text-brand-accent" />
-                          <span className="text-sm font-bold text-brand-accent">
-                            Awaiting Grading
-                          </span>
-                        </div>
-                        <span className="text-xs font-medium text-brand-accent/80">
-                          Submitted
-                        </span>
-                      </div>
-                    ) : (
-                      <div
-                        className={cn(
-                          'mb-4 flex items-center justify-between rounded-md border px-3 py-2',
-                          isLate
-                            ? 'border-danger-border/30 bg-danger-bg text-danger-fg'
-                            : 'border-warning-border/30 bg-warning-bg text-warning-fg',
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          <AlertCircle size={16} />
-                          <span className="text-sm font-bold">
-                            {isLate ? 'Overdue · Not Attempted' : 'Not Attempted'}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mt-auto space-y-2">
-                      <div className="flex items-center gap-2">
-                        <HomeworkBookmarkButton
-                          homeworkId={hw.id}
-                          initialBookmarked={Boolean(hw.is_bookmarked)}
-                        />
-                        <HomeworkShareButton
-                          homeworkId={hw.id}
-                          title={hw.title}
-                        />
-                      </div>
-
-                      <Link href={`/learner/homework/${hw.id}`} className="block w-full">
-                        <Button className="h-9 w-full text-xs sm:h-10 sm:text-sm">
-                          <span className="truncate">
-                            {isGraded
-                              ? 'View Feedback'
-                              : status === 'submitted'
-                              ? 'View Submission'
-                              : 'Submit Homework'}
-                          </span>
-                          <ArrowRight
-                            size={14}
-                            className="ml-1 hidden shrink-0 sm:block"
-                          />
-                        </Button>
-                      </Link>
-                    </div>
-                  </Card>
-                )
-              })}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+              {homeworks.map((hw) => (
+                <LearnerHomeworkCard key={hw.id} homework={hw} />
+              ))}
             </div>
 
             {meta.last_page > 1 && (
