@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+// import { useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard,
   BookOpen,
@@ -122,12 +122,13 @@ export const Sidebar = memo(function Sidebar({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const { data: unreadCount = 0 } = useQuery({
-    queryKey: ['notifications', 'unread-count'],
-    queryFn: getUnreadCountClient,
-    refetchInterval: 30_000,
-    staleTime: 10_000,
-  })
+  // const { data: unreadCount = 0 } = useQuery({
+  //   queryKey: ['notifications', 'unread-count'],
+  //   queryFn: getUnreadCountClient,
+  //   refetchInterval: 30_000,
+  //   staleTime: 10_000,
+  // })
+  const unreadCount = 0
 
   useEffect(() => {
     setAvatarSrc(user.profile_photo)
