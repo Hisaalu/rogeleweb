@@ -5,7 +5,7 @@ import { Bell, Check, X } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   listNotificationsClient,
-  getUnreadCountClient,
+  // getUnreadCountClient,
   markAllNotificationsReadClient,
   markNotificationReadClient,
 } from '@/lib/notifications.client'
@@ -32,12 +32,13 @@ export function NotificationBell({
     setMounted(true)
   }, [])
 
-  const { data: unreadCount = 0 } = useQuery({
-    queryKey: ['notifications', 'unread-count'],
-    queryFn: getUnreadCountClient,
-    refetchInterval: 30_000,
-    staleTime: 10_000,
-  })
+  // const { data: unreadCount = 0 } = useQuery({
+  //   queryKey: ['notifications', 'unread-count'],
+  //   queryFn: getUnreadCountClient,
+  //   refetchInterval: 30_000,
+  //   staleTime: 10_000,
+  // })
+  const unreadCount = 0
 
   useEffect(() => {
     if (
