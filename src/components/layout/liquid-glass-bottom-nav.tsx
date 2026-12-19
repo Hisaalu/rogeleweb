@@ -11,8 +11,8 @@ import {
   Bell,
   type LucideIcon,
 } from 'lucide-react'
-// import { useQuery } from '@tanstack/react-query'
-// import { getUnreadCountClient } from '@/lib/notifications.client'
+import { useQuery } from '@tanstack/react-query'
+import { getUnreadCountClient } from '@/lib/notifications.client'
 import { cn } from '@/lib/utils'
 import type { SessionUser } from '@/lib/auth'
 
@@ -108,13 +108,14 @@ export const LiquidGlassBottomNav = memo(function LiquidGlassBottomNav({
     [user.role, notificationsHref],
   )
 
-  // const { data: unreadCount = 0 } = useQuery({
-  //   queryKey: ['notifications', 'unread-count'],
-  //   queryFn: getUnreadCountClient,
-  //   refetchInterval: UNREAD_POLL_MS,
-  //   staleTime: UNREAD_STALE_MS,
-  // })
-  const unreadCount = 0
+  const { data: unreadCount = 0 } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: getUnreadCountClient,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: Infinity,
+  })
 
   useEffect(() => {
     setActiveKey(null)

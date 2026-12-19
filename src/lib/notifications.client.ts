@@ -5,6 +5,14 @@ import type {
   SendBroadcastResponse,
 } from '@/types/notification'
 
+let inflightUnread: Promise<number> | null = null
+let lastUnreadFetch: { at: number; value: number } | null = null
+const ROUTE_DEDUPE_MS = 1_500
+
+function invalidateUnreadCountCache(): void {
+  lastUnreadFetch = null
+}
+
 function unwrap<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[]
   if (res && typeof res === 'object') {
@@ -91,16 +99,35 @@ export async function listNotificationsClient(params: { page?: number; per_page?
 }
 
 export async function getUnreadCountClient(): Promise<number> {
-  const res = await proxyFetch<{ count: number }>('/notifications/me/unread-count')
-  return res?.count ?? 0
+  const now = Date.now()
+  if (lastUnreadFetch && now - lastUnreadFetch.at < ROUTE_DEDUPE_MS) {
+    return lastUnreadFetch.value
+  }
+  if (inflightUnread) {
+    return inflightUnread
+  }
+
+  inflightUnread = proxyFetch<{ count: number }>('/notifications/me/unread-count')
+    .then((res) => {
+      const value = res?.count ?? 0
+      lastUnreadFetch = { at: Date.now(), value }
+      return value
+    })
+    .finally(() => {
+      inflightUnread = null
+    })
+
+  return inflightUnread
 }
 
 export async function markNotificationReadClient(id: number): Promise<void> {
   await proxyFetch<void>(`/notifications/${id}/read`, { method: 'POST' })
+  invalidateUnreadCountCache()
 }
 
 export async function markAllNotificationsReadClient(): Promise<number> {
   const res = await proxyFetch<{ marked: number }>('/notifications/read-all', { method: 'POST' })
+  invalidateUnreadCountCache()
   return res?.marked ?? 0
 }
 
