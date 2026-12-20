@@ -16,6 +16,7 @@ import {
   Sun,
   Moon,
   HelpCircle,
+  FolderOpen,
 } from 'lucide-react'
 import { useBranding } from '@/components/brand/brand-provider'
 import { useTheme } from '@/components/theme-provider'
@@ -58,6 +59,7 @@ export function PublicHeader() {
     if (href === '/#about') return pathname === '/' && currentHash === '#about'
     if (href === '/#pricing') return pathname === '/' && currentHash === '#pricing'
     if (href === '/#faqs') return pathname === '/' && currentHash === '#faqs'
+    if (href === '/resources') return pathname === '/resources' || pathname.startsWith('/resources/')
     if (href === '/contact') return pathname === '/contact'
     return false
   }
@@ -67,6 +69,7 @@ export function PublicHeader() {
     { name: 'About', href: '/#about', icon: Info },
     { name: 'Pricing', href: '/#pricing', icon: Tags },
     { name: 'FAQs', href: '/#faqs', icon: HelpCircle },
+    { name: 'Resources', href: '/resources', icon: FolderOpen },
     { name: 'Contact', href: '/contact', icon: Mail },
   ]
 

@@ -12,7 +12,8 @@ export function middleware(request: NextRequest) {
     '/forgot-password',
     '/reset-password',
     '/terms-of-service', 
-    '/privacy-policy',   
+    '/privacy-policy', 
+    '/resources',  
   ]
 
   const isPublicRoute = publicRoutes.some((route) => 

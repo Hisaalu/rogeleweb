@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard,
   BookOpen,
+  FolderOpen,
   BookmarkCheck,
   ClipboardList,
   HelpCircle,
@@ -47,6 +48,7 @@ const TEACHER_NAV: NavItem[] = [
   { label: 'Students', href: '/teacher/students', icon: Users },
   { label: 'Analytics', href: '/teacher/analytics', icon: BarChart3, isNew: true },
   { label: 'Lessons', href: '/teacher/lessons', icon: BookOpen },
+  { label: 'Resources', href: '/teacher/resources', icon: FolderOpen },
   { label: 'Quizzes', href: '/teacher/quizzes', icon: HelpCircle },
   { label: 'Homework', href: '/teacher/homework', icon: ClipboardList },
   { label: 'Notifications', href: '/notifications', icon: Bell, isNotifications: true },
