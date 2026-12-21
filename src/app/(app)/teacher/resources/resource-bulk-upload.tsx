@@ -300,7 +300,7 @@ export function ResourceBulkUpload({
         <EmptyState
           icon={FolderOpen}
           title="No files queued"
-          description="Select one or more documents and assign them."
+          description="Select documents and assign them."
           action={
             <Button
               type="button"
