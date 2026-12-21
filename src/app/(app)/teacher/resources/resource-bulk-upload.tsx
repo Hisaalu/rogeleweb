@@ -5,7 +5,6 @@ import {
   BookOpen,
   Copy,
   FileText,
-  FileUp,
   FolderOpen,
   GraduationCap,
   Layers,
@@ -17,9 +16,7 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -211,6 +208,10 @@ export function ResourceBulkUpload({
     [rows],
   )
 
+  function updateRow(rowId: string, patch: Partial<UploadRow>) {
+    setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, ...patch } : r)))
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (rows.length === 0) return
@@ -257,64 +258,49 @@ export function ResourceBulkUpload({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileUp size={18} style={{ color: 'var(--brand-accent)' }} />
-              Bulk Upload Resources
-            </CardTitle>
-            <CardDescription>
-              Attach multiple documents and configure each item before uploading.
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {rows.length > 1 && (
-              <Button type="button" variant="outline" size="sm" onClick={handleApplyFirstToAll}>
-                <Copy size={14} />
-                Copy Row 1 to All
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload size={15} />
-              Choose Files
-            </Button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            onChange={handleFilesSelected}
-            className="hidden"
-          />
-        </CardHeader>
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        onChange={handleFilesSelected}
+        className="hidden"
+      />
 
-        {rows.length > 0 && (
+      {rows.length > 0 && (
+        <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-muted-foreground">
             <span>
-              {rows.length} file(s) · {formatFileSize(totalBytes)}
+              {rows.length} {rows.length === 1 ? 'file' : 'files'} · {formatFileSize(totalBytes)}
             </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setRows([])}
-            >
-              Clear Queue
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} />
+                Add Files
+              </Button>
+              {rows.length > 1 && (
+                <Button type="button" variant="outline" size="sm" onClick={handleApplyFirstToAll}>
+                  <Copy size={14} />
+                  Copy Row 1 to All
+                </Button>
+              )}
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRows([])}>
+                Clear Queue
+              </Button>
+            </div>
           </CardContent>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {rows.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
           title="No files queued"
-          description="Select one or more documents to assign their class, term, subject, and category."
+          description="Select one or more documents and assign them."
           action={
             <Button
               type="button"
@@ -360,11 +346,7 @@ export function ResourceBulkUpload({
                       required
                       type="text"
                       value={row.title}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((r) => (r.id === row.id ? { ...r, title: e.target.value } : r)),
-                        )
-                      }
+                      onChange={(e) => updateRow(row.id, { title: e.target.value })}
                     />
                   </div>
 
@@ -376,13 +358,7 @@ export function ResourceBulkUpload({
                     <Select
                       id={`cat-${row.id}`}
                       value={row.categoryId}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((r) =>
-                            r.id === row.id ? { ...r, categoryId: Number(e.target.value) } : r,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateRow(row.id, { categoryId: Number(e.target.value) })}
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -397,13 +373,7 @@ export function ResourceBulkUpload({
                     <Select
                       id={`term-${row.id}`}
                       value={row.termId}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((r) =>
-                            r.id === row.id ? { ...r, termId: Number(e.target.value) } : r,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateRow(row.id, { termId: Number(e.target.value) })}
                     >
                       <option value="">Select term</option>
                       {terms.map((t) => (
@@ -442,13 +412,7 @@ export function ResourceBulkUpload({
                       id={`subject-${row.id}`}
                       disabled={row.loadingSubjects || !row.classId}
                       value={row.subjectId}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((r) =>
-                            r.id === row.id ? { ...r, subjectId: Number(e.target.value) } : r,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateRow(row.id, { subjectId: Number(e.target.value) })}
                     >
                       <option value="">
                         {row.loadingSubjects
@@ -471,13 +435,7 @@ export function ResourceBulkUpload({
                       id={`desc-${row.id}`}
                       type="text"
                       value={row.description}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((r) =>
-                            r.id === row.id ? { ...r, description: e.target.value } : r,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateRow(row.id, { description: e.target.value })}
                     />
                   </div>
                 </div>
@@ -486,13 +444,7 @@ export function ResourceBulkUpload({
                   <input
                     type="checkbox"
                     checked={row.isPublished}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((r) =>
-                          r.id === row.id ? { ...r, isPublished: e.target.checked } : r,
-                        ),
-                      )
-                    }
+                    onChange={(e) => updateRow(row.id, { isPublished: e.target.checked })}
                     className="h-4 w-4 rounded-sm border-input"
                     style={{ accentColor: 'var(--brand-accent)' }}
                   />
