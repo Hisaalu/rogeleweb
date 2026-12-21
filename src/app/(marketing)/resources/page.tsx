@@ -6,7 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchPublicSettings()
   const schoolName = settings['branding.school_name']?.trim() || 'School'
   return {
-    title: `Schemes, lesson notes & past papers | ${schoolName}`,
+    title: `Schemes of work, lesson notes, holiday packages & past papers | ${schoolName}`,
     description: 'Select and checkout using MTN or Airtel Money.',
   }
 }
