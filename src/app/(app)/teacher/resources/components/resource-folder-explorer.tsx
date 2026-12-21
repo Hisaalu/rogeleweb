@@ -202,7 +202,7 @@ export function ResourceFolderExplorer({
           <EmptyState
             icon={FolderOpen}
             title="No classes yet"
-            description="Upload resources to populate your class folders."
+            description="Upload resources to classes."
             action={
               <Button type="button" variant="primary" onClick={onOpenUpload}>
                 <Upload className="h-4 w-4" />

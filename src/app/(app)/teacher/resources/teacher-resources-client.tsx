@@ -767,7 +767,7 @@ export function TeacherResourcesClient({
             <EmptyState
               icon={OrderCartCheckIcon as unknown as LucideIcon}
               title="No orders yet"
-              description="Completed and pending orders will appear here."
+              description="No completed and pending order yet."
             />
           ) : (
             purchases.map((ord) => (
