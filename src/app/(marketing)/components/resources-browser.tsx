@@ -1109,7 +1109,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                   <EmptyState
                     icon={FolderOpen}
                     title="No resources found"
-                    description="No published resources match this combination yet."
+                    description="No resources match your search."
                   />
                 ) : (
                   renderFolders(classFolders, 'primary', (classId) =>
