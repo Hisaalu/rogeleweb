@@ -876,7 +876,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Research Center</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Search &amp; select any schemes, notes &amp; others.
+              Search for schemes, notes &amp; others.
             </p>
           </div>
           <button
