@@ -515,7 +515,7 @@ export function TeacherResourcesClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resources</h1>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resource Center</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Upload schemes, lesson notes and others
             </p>
