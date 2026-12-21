@@ -513,12 +513,29 @@ export function TeacherResourcesClient({
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resources</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Upload schemes, lesson notes and others
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resources</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Upload schemes, lesson notes and others
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label={searchOpen ? 'Close search' : 'Search resources'}
+            aria-expanded={tab === 'manage' && searchOpen}
+            onClick={() => {
+              setTab('manage')
+              setSearchOpen((prev) => !prev)
+            }}
+            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-transparent transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
+              tab === 'manage' && searchOpen ? 'text-brand-accent' : 'text-foreground'
+            }`}
+          >
+            {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          </button>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -556,6 +573,7 @@ export function TeacherResourcesClient({
             variant={tab === 'manage' && searchOpen ? 'primary' : 'outline'}
             aria-label={searchOpen ? 'Close search' : 'Search resources'}
             aria-expanded={tab === 'manage' && searchOpen}
+            className="hidden sm:inline-flex"
             onClick={() => {
               setTab('manage')
               setSearchOpen((prev) => !prev)

@@ -872,27 +872,27 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start justify-between gap-3 sm:block">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resource Center</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Search &amp; select any scheme, lesson notes &amp; other documents.
             </p>
           </div>
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'browse' && searchOpen ? 'primary' : 'outline'}
             aria-label={searchOpen ? 'Close search' : 'Search resources'}
             aria-expanded={tab === 'browse' && searchOpen}
-            className="shrink-0 sm:hidden"
             onClick={() => {
               setTab('browse')
               setSearchOpen((prev) => !prev)
             }}
+            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-transparent transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
+              tab === 'browse' && searchOpen ? 'text-brand-accent' : 'text-foreground'
+            }`}
           >
-            {searchOpen ? <X className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
-          </Button>
+            {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          </button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
