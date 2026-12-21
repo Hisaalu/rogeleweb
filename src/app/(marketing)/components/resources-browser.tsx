@@ -16,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Share2,
   Trash2,
   X,
   type LucideIcon,
@@ -553,6 +554,34 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     [showToast],
   )
 
+  const handleShareResource = useCallback(
+    async (item: AcademicResource) => {
+      const shareUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${window.location.pathname}?resource=${encodeURIComponent(String(item.id))}`
+          : ''
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({
+            title: item.title,
+            text: `${item.title} (${item.class_name} · ${item.term_name} · ${item.subject_name})`,
+            url: shareUrl,
+          })
+          return
+        }
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText && shareUrl) {
+          await navigator.clipboard.writeText(shareUrl)
+          showToast('Link copied to clipboard', 'success')
+          return
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return
+      }
+      showToast('Unable to share resource link', 'error')
+    },
+    [showToast],
+  )
+
   const openCheckoutWithIds = useCallback((ids: number[]) => {
     const unique = Array.from(new Set(ids))
     if (unique.length === 0) return
@@ -843,6 +872,16 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
           <Button type="button" size="sm" variant="outline" onClick={() => setPreviewTarget(item)}>
             <Eye className="h-3.5 w-3.5" />
             View
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => handleShareResource(item)}
+            aria-label={`Share ${item.title}`}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Share
           </Button>
           {!isPaid && (
             <Button
