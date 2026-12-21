@@ -30,6 +30,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { useToast } from '@/components/ui/toast-provider'
+import { cn } from '@/lib/utils'
 import { ResourceBulkUpload } from './resource-bulk-upload'
 import { ResourceEditDialog } from './components/resource-edit-dialog'
 import {
@@ -512,7 +513,7 @@ export function TeacherResourcesClient({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resource Center</h1>
@@ -528,7 +529,7 @@ export function TeacherResourcesClient({
               setTab('manage')
               setSearchOpen((prev) => !prev)
             }}
-            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
+            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
               tab === 'manage' && searchOpen
                 ? 'bg-brand-accent/15 text-brand-accent hover:bg-brand-accent/25'
                 : 'bg-muted/70 text-foreground hover:bg-muted'
@@ -538,51 +539,88 @@ export function TeacherResourcesClient({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+        <div
+          role="tablist"
+          aria-label="Resource Center sections"
+          className="grid w-full grid-cols-3"
+        >
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'manage' && !searchOpen ? 'primary' : 'outline'}
+            role="tab"
+            aria-selected={tab === 'manage' && !searchOpen}
             onClick={() => {
               setTab('manage')
               setSearchOpen(false)
             }}
+            className={cn(
+              'flex items-center justify-center px-3 py-2.5 text-sm font-semibold transition',
+              tab === 'manage' && !searchOpen
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
-            <Folder className="h-3.5 w-3.5" />
-            Classes
-          </Button>
-          <Button
+            <span className="relative inline-flex items-center gap-2 pb-1">
+              <Folder className="h-3.5 w-3.5" />
+              <span>Classes</span>
+              {tab === 'manage' && !searchOpen && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-current"
+                  style={{ left: '-30%', right: '-30%' }}
+                />
+              )}
+            </span>
+          </button>
+
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'upload' ? 'primary' : 'outline'}
+            role="tab"
+            aria-selected={tab === 'upload'}
             onClick={() => setTab('upload')}
+            className={cn(
+              'flex items-center justify-center px-3 py-2.5 text-sm font-semibold transition',
+              tab === 'upload'
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
-            <Upload className="h-3.5 w-3.5" />
-            Upload
-          </Button>
-          <Button
+            <span className="relative inline-flex items-center gap-2 pb-1">
+              <Upload className="h-3.5 w-3.5" />
+              <span>Upload</span>
+              {tab === 'upload' && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-current"
+                  style={{ left: '-30%', right: '-30%' }}
+                />
+              )}
+            </span>
+          </button>
+
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'purchases' ? 'primary' : 'outline'}
+            role="tab"
+            aria-selected={tab === 'purchases'}
             onClick={() => setTab('purchases')}
+            className={cn(
+              'flex items-center justify-center px-3 py-2.5 text-sm font-semibold transition',
+              tab === 'purchases'
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
-            <OrderCartCheckIcon className="h-3.5 w-3.5" />
-            Orders ({purchases.length})
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === 'manage' && searchOpen ? 'primary' : 'outline'}
-            aria-label={searchOpen ? 'Close search' : 'Search resources'}
-            aria-expanded={tab === 'manage' && searchOpen}
-            className="hidden sm:inline-flex"
-            onClick={() => {
-              setTab('manage')
-              setSearchOpen((prev) => !prev)
-            }}
-          >
-            {searchOpen ? <X className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
-          </Button>
+            <span className="relative inline-flex items-center gap-2 pb-1">
+              <OrderCartCheckIcon className="h-3.5 w-3.5" />
+              <span>Orders ({purchases.length})</span>
+              {tab === 'purchases' && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-current"
+                  style={{ left: '-30%', right: '-30%' }}
+                />
+              )}
+            </span>
+          </button>
         </div>
       </div>
 

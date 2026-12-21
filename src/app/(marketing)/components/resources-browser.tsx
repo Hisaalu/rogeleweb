@@ -36,6 +36,7 @@ import { Label } from '@/components/ui/label'
 import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast-provider'
+import { cn } from '@/lib/utils'
 import { ProtectedPreviewViewer } from './protected-preview-viewer'
 import {
   checkoutResources,
@@ -892,7 +893,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Research Center</h1>
@@ -908,7 +909,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
               setTab('browse')
               setSearchOpen((prev) => !prev)
             }}
-            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
+            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
               tab === 'browse' && searchOpen
                 ? 'bg-brand-accent/15 text-brand-accent hover:bg-brand-accent/25'
                 : 'bg-muted/70 text-foreground hover:bg-muted'
@@ -917,42 +918,64 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
             {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+
+        <div
+          role="tablist"
+          aria-label="Research Center sections"
+          className="grid w-full grid-cols-2"
+        >
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'browse' && !searchOpen ? 'primary' : 'outline'}
+            role="tab"
+            aria-selected={tab === 'browse' && !searchOpen}
             onClick={() => {
               setTab('browse')
               setSearchOpen(false)
             }}
+            className={cn(
+              'flex items-center justify-center px-3 py-2.5 text-sm font-semibold transition',
+              tab === 'browse' && !searchOpen
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
-            <Folder className="h-3.5 w-3.5" />
-            Classes
-          </Button>
-          <Button
+            <span className="relative inline-flex items-center gap-2 pb-1">
+              <Folder className="h-3.5 w-3.5" />
+              <span>Classes</span>
+              {tab === 'browse' && !searchOpen && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-current"
+                  style={{ left: '-30%', right: '-30%' }}
+                />
+              )}
+            </span>
+          </button>
+
+          <button
             type="button"
-            size="sm"
-            variant={tab === 'cart' ? 'primary' : 'outline'}
+            role="tab"
+            aria-selected={tab === 'cart'}
             onClick={() => setTab('cart')}
+            className={cn(
+              'flex items-center justify-center px-3 py-2.5 text-sm font-semibold transition',
+              tab === 'cart'
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
-            <CartCheckIcon className="h-3.5 w-3.5" />
-            Cart ({selectedIds.length})
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === 'browse' && searchOpen ? 'primary' : 'outline'}
-            aria-label={searchOpen ? 'Close search' : 'Search resources'}
-            aria-expanded={tab === 'browse' && searchOpen}
-            className="hidden sm:inline-flex"
-            onClick={() => {
-              setTab('browse')
-              setSearchOpen((prev) => !prev)
-            }}
-          >
-            {searchOpen ? <X className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
-          </Button>
+            <span className="relative inline-flex items-center gap-2 pb-1">
+              <CartCheckIcon className="h-3.5 w-3.5" />
+              <span>Cart ({selectedIds.length})</span>
+              {tab === 'cart' && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-current"
+                  style={{ left: '-30%', right: '-30%' }}
+                />
+              )}
+            </span>
+          </button>
         </div>
       </div>
 
