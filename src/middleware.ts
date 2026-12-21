@@ -4,20 +4,27 @@ import type { NextRequest } from 'next/server'
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  if (
+    pathname === '/pdf.worker.min.mjs' ||
+    pathname.startsWith('/pdf.worker')
+  ) {
+    return NextResponse.next()
+  }
+
   const publicRoutes = [
-    '/', 
-    '/contact', 
-    '/login', 
+    '/',
+    '/contact',
+    '/login',
     '/register',
     '/forgot-password',
     '/reset-password',
-    '/terms-of-service', 
-    '/privacy-policy', 
-    '/resources',  
+    '/terms-of-service',
+    '/privacy-policy',
+    '/resources',
   ]
 
-  const isPublicRoute = publicRoutes.some((route) => 
-    route === '/' ? pathname === '/' : pathname.startsWith(route)
+  const isPublicRoute = publicRoutes.some((route) =>
+    route === '/' ? pathname === '/' : pathname.startsWith(route),
   )
 
   if (isPublicRoute) {
@@ -38,6 +45,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|pdf\\.worker.*\\.m?js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

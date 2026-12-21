@@ -15,20 +15,39 @@ interface ProtectedPreviewViewerProps {
 interface CachedPreview {
   pages: string[]
   docHtml: string | null
-  fallbackImageMode: boolean
 }
 
 const MAX_PREVIEW_CACHE_ENTRIES = 24
 const previewCache = new Map<number, CachedPreview>()
+let pdfWorkerUrlPromise: Promise<string> | null = null
+
+function getPdfWorkerSrc(): Promise<string> {
+  if (typeof window === 'undefined') return Promise.resolve('/pdf.worker.min.mjs')
+  if (!pdfWorkerUrlPromise) {
+    pdfWorkerUrlPromise = fetch('/pdf.worker.min.mjs', {
+      method: 'GET',
+      cache: 'force-cache',
+      redirect: 'manual',
+    })
+      .then((res) => {
+        if (res.type === 'opaqueredirect' || res.status >= 300 || !res.ok) {
+          return ''
+        }
+        const ct = res.headers.get('content-type')?.toLowerCase() ?? ''
+        if (ct.includes('text/html')) return ''
+        return '/pdf.worker.min.mjs'
+      })
+      .catch(() => '')
+  }
+  return pdfWorkerUrlPromise
+}
 
 function setCachedPreview(id: number, value: CachedPreview) {
   if (previewCache.has(id)) {
     previewCache.delete(id)
   } else if (previewCache.size >= MAX_PREVIEW_CACHE_ENTRIES) {
     const oldestKey = previewCache.keys().next().value
-    if (oldestKey !== undefined) {
-      previewCache.delete(oldestKey)
-    }
+    if (oldestKey !== undefined) previewCache.delete(oldestKey)
   }
   previewCache.set(id, value)
 }
@@ -91,9 +110,12 @@ export function ProtectedPreviewViewer({
   const [pages, setPages] = useState<string[]>(cached?.pages ?? [])
   const [docHtml, setDocHtml] = useState<string | null>(cached?.docHtml ?? null)
   const [loadingPages, setLoadingPages] = useState(false)
-  const [fallbackImageMode, setFallbackImageMode] = useState(cached?.fallbackImageMode ?? false)
+  const [fallbackImageMode, setFallbackImageMode] = useState(false)
+  const [fallbackImageFailed, setFallbackImageFailed] = useState(false)
 
   useEffect(() => {
+    setFallbackImageFailed(false)
+
     if (isPaid) {
       setPages([])
       setDocHtml(null)
@@ -106,7 +128,7 @@ export function ProtectedPreviewViewer({
     if (hit) {
       setPages(hit.pages)
       setDocHtml(hit.docHtml)
-      setFallbackImageMode(hit.fallbackImageMode)
+      setFallbackImageMode(false)
       setLoadingPages(false)
       return
     }
@@ -122,27 +144,24 @@ export function ProtectedPreviewViewer({
       const previewBase = getResourcePreviewUrl(resource.id)
       const previewUrl = `${previewBase}${previewBase.includes('?') ? '&' : '?'}preview=1`
 
-      const storeFallback = () => {
-        if (cancelled) return
-        setFallbackImageMode(true)
-        setCachedPreview(resource.id, { pages: [], docHtml: null, fallbackImageMode: true })
+      const activateFallback = () => {
+        if (!cancelled) setFallbackImageMode(true)
       }
 
       try {
+        if (isImageResource(resource)) {
+          activateFallback()
+          return
+        }
+
         if (isWordResource(resource)) {
           if (!isDocxResource(resource)) {
-            storeFallback()
+            activateFallback()
             return
           }
 
-          const res = await fetch(previewUrl)
-          if (!res.ok) throw new Error('Preview fetch failed')
-
-          const contentType = (res.headers.get('content-type') ?? '').toLowerCase()
-          if (contentType.startsWith('image/')) {
-            storeFallback()
-            return
-          }
+          const res = await fetch(previewUrl, { credentials: 'include' })
+          if (!res.ok) throw new Error(`Preview fetch failed (${res.status})`)
 
           const [mammoth, arrayBuffer] = await Promise.all([
             import('mammoth'),
@@ -156,42 +175,38 @@ export function ProtectedPreviewViewer({
           if (cancelled) return
           if (cleanHtml.trim().length > 0) {
             setDocHtml(cleanHtml)
-            setCachedPreview(resource.id, {
-              pages: [],
-              docHtml: cleanHtml,
-              fallbackImageMode: false,
-            })
+            setCachedPreview(resource.id, { pages: [], docHtml: cleanHtml })
           } else {
-            storeFallback()
+            activateFallback()
           }
           return
         }
 
         if (!isPdfResource(resource)) {
-          storeFallback()
+          activateFallback()
           return
         }
 
-        const res = await fetch(previewUrl)
-        if (!res.ok) throw new Error('Preview fetch failed')
+        const res = await fetch(previewUrl, { credentials: 'include' })
+        if (!res.ok) throw new Error(`Preview fetch failed (${res.status})`)
 
-        const contentType = res.headers.get('content-type') ?? ''
-        if (!contentType.includes('pdf')) {
-          storeFallback()
-          return
+        const rawBuffer = await res.arrayBuffer()
+        const data = new Uint8Array(rawBuffer)
+        const header = new TextDecoder().decode(data.subarray(0, 5))
+        if (header !== '%PDF-') {
+          throw new Error(`Expected PDF bytes, got "${header}"`)
         }
 
-        const [pdfjs, rawBuffer] = await Promise.all([
+        const [pdfjs, workerSrc] = await Promise.all([
           import('pdfjs-dist'),
-          res.arrayBuffer(),
+          getPdfWorkerSrc(),
         ])
         if (cancelled) return
 
-        if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
-          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+        if (workerSrc && pdfjs.GlobalWorkerOptions) {
+          pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
         }
 
-        const data = new Uint8Array(rawBuffer)
         const doc = await pdfjs.getDocument({ data }).promise
         const pageLimit = Math.min(doc.numPages, 2)
         const rendered: string[] = []
@@ -230,20 +245,17 @@ export function ProtectedPreviewViewer({
         if (cancelled) return
         if (rendered.length > 0) {
           setPages(rendered)
-          setCachedPreview(resource.id, {
-            pages: rendered,
-            docHtml: null,
-            fallbackImageMode: false,
-          })
+          setCachedPreview(resource.id, { pages: rendered, docHtml: null })
         } else {
-          storeFallback()
+          activateFallback()
         }
-      } catch {
-        storeFallback()
+      } catch (err) {
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('[ProtectedPreviewViewer] fallback:', err)
+        }
+        activateFallback()
       } finally {
-        if (!cancelled) {
-          setLoadingPages(false)
-        }
+        if (!cancelled) setLoadingPages(false)
       }
     }
 
@@ -263,6 +275,9 @@ export function ProtectedPreviewViewer({
     )
   }
 
+  const showFallbackImage =
+    !fallbackImageFailed && (fallbackImageMode || isImageResource(resource))
+
   return (
     <div
       className="relative flex-1 overflow-y-auto bg-muted/30 p-4 select-none sm:p-6"
@@ -274,8 +289,7 @@ export function ProtectedPreviewViewer({
         <div className="flex items-center gap-2 text-muted-foreground">
           <Lock className="h-4 w-4 shrink-0 text-brand-accent" />
           <span>
-            Pay {currency}{' '}
-            {resource.price_ugx.toLocaleString()} to download and edit!
+            Pay {currency} {resource.price_ugx.toLocaleString()} to download and edit!
           </span>
         </div>
         <Button
@@ -321,13 +335,14 @@ export function ProtectedPreviewViewer({
             </div>
           ))}
         </div>
-      ) : fallbackImageMode || isImageResource(resource) ? (
+      ) : showFallbackImage ? (
         <div className="mx-auto max-w-3xl">
           <div className="relative overflow-hidden rounded-lg border border-border bg-background shadow-sm">
             <img
               src={apiUrl(`/api/v1/resources/${resource.id}/preview-page?page=1`)}
               alt={`${resource.title} preview`}
               draggable={false}
+              onError={() => setFallbackImageFailed(true)}
               className="block h-auto w-full select-none"
             />
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

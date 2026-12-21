@@ -316,8 +316,12 @@ export async function browseResources(params: {
   return unwrapArray<CategoryGroup>(await res.json())
 }
 
-export function getResourcePreviewUrl(resourceId: number): string {
-  return apiUrl(`/api/v1/resources/${resourceId}/preview`)
+export function getResourcePreviewUrl(id: number): string {
+  if (typeof window !== 'undefined') {
+    return `/api/resources/${encodeURIComponent(String(id))}/preview`
+  }
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')
+  return `${base}/api/v1/resources/${encodeURIComponent(String(id))}/preview`
 }
 
 export async function checkoutResources(payload: {

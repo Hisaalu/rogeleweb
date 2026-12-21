@@ -320,6 +320,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
   const isDownloadingAllRef = useRef(false)
   const processedPaidOrderRef = useRef<string | null>(null)
+  const lastCartToastRef = useRef<{ key: string; at: number }>({ key: '', at: 0 })
 
   useEffect(() => {
     let active = true
@@ -484,18 +485,35 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     }
   }, [order, triggerSequentialDownloads])
 
+  const resourceById = useMemo(() => {
+    const map = new Map<number, AcademicResource>()
+    for (const item of resources) map.set(item.id, item)
+    return map
+  }, [resources])
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+
   const toggleSelect = useCallback(
     (id: number) => {
-      setSelectedIds((prev) => {
-        const exists = prev.includes(id)
-        const next = exists ? prev.filter((x) => x !== id) : [...prev, id]
-        queueMicrotask(() => {
-          showToast(exists ? 'Removed from cart' : 'Added to cart', 'success')
-        })
-        return next
-      })
+      const exists = selectedSet.has(id)
+      const message = exists ? 'Removed from cart' : 'Added to cart'
+      const toastKey = `${id}:${message}`
+      const now = Date.now()
+
+      setSelectedIds((prev) =>
+        exists ? prev.filter((x) => x !== id) : [...prev, id],
+      )
+
+      if (
+        lastCartToastRef.current.key === toastKey &&
+        now - lastCartToastRef.current.at < 400
+      ) {
+        return
+      }
+      lastCartToastRef.current = { key: toastKey, at: now }
+      showToast(message, 'success')
     },
-    [showToast],
+    [selectedSet, showToast],
   )
 
   const handleShareResource = useCallback(
@@ -534,14 +552,6 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     setCheckoutIds(unique)
     setCheckoutOpen(true)
   }, [])
-
-  const resourceById = useMemo(() => {
-    const map = new Map<number, AcademicResource>()
-    for (const item of resources) map.set(item.id, item)
-    return map
-  }, [resources])
-
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
   const selectedItems = useMemo(
     () =>
