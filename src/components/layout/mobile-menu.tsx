@@ -44,9 +44,9 @@ interface NavItem {
 const TEACHER_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/teacher/dashboard', icon: LayoutDashboard },
   { label: 'Students', href: '/teacher/students', icon: Users },
-  { label: 'Analytics', href: '/teacher/analytics', icon: BarChart3, isNew: true },
+  { label: 'Analytics', href: '/teacher/analytics', icon: BarChart3 },
   { label: 'Lessons', href: '/teacher/lessons', icon: BookOpen },
-  { label: 'Resources', href: '/teacher/resources', icon: FolderOpen },
+  { label: 'Resources', href: '/teacher/resources', icon: FolderOpen, isNew: true },
   { label: 'Quizzes', href: '/teacher/quizzes', icon: HelpCircle },
   { label: 'Homework', href: '/teacher/homework', icon: ClipboardList },
 ]
