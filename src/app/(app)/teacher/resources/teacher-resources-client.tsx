@@ -674,7 +674,7 @@ export function TeacherResourcesClient({
                   <p className="text-base font-bold text-foreground sm:text-lg">{stats.count}</p>
                   <p className="text-[11px] text-muted-foreground sm:text-xs">
                     <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                      {stats.published} published
+                      {stats.published} pub
                     </span>
                     {' · '}
                     <span>
