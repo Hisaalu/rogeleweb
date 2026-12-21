@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const schoolName = settings['branding.school_name']?.trim() || 'School'
   return {
     title: `Schemes, lesson notes & past papers | ${schoolName}`,
-    description: 'Select anything and checkout securely with MTN or Airtel Money.',
+    description: 'Select and checkout using MTN or Airtel Money.',
   }
 }
 
