@@ -289,7 +289,7 @@ export function ProtectedPreviewViewer({
         <div className="flex items-center gap-2 text-muted-foreground">
           <Lock className="h-4 w-4 shrink-0 text-brand-accent" />
           <span>
-            Pay {currency} {resource.price_ugx.toLocaleString()} to download and edit!
+            Pay {currency} {resource.price_ugx.toLocaleString()} to edit!
           </span>
         </div>
         <Button
