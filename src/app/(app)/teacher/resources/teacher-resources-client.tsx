@@ -17,6 +17,7 @@ import {
   type LucideIcon,
   type LucideProps,
 } from 'lucide-react'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -404,6 +405,15 @@ export function TeacherResourcesClient({
     setStatusFilter('all')
   }, [])
 
+  const toggleSearch = useCallback(() => {
+    setTab('manage')
+    setSearchOpen((prev) => {
+      const next = !prev
+      if (!next) clearSearch()
+      return next
+    })
+  }, [clearSearch])
+
   const openEditModal = useCallback(
     async (item: AcademicResource, initialTab: 'details' | 'file' = 'details') => {
       setEditingResource(item)
@@ -511,34 +521,27 @@ export function TeacherResourcesClient({
 
   const editBusy = savingEdit || replacingFile
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Resource Center</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Upload schemes, lesson notes and others
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={searchOpen ? 'Close search' : 'Search resources'}
-            aria-expanded={tab === 'manage' && searchOpen}
-            onClick={() => {
-              setTab('manage')
-              setSearchOpen((prev) => !prev)
-            }}
-            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-              tab === 'manage' && searchOpen
-                ? 'bg-brand-accent/15 text-brand-accent hover:bg-brand-accent/25'
-                : 'bg-muted/70 text-foreground hover:bg-muted'
-            }`}
-          >
-            {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-          </button>
-        </div>
+  const searchTrigger = (
+    <button
+      type="button"
+      onClick={toggleSearch}
+      aria-label={searchOpen ? 'Close search' : 'Search resources'}
+      aria-expanded={tab === 'manage' && searchOpen}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/40 text-foreground ring-1 ring-inset ring-white/20 transition hover:bg-muted/80"
+    >
+      {searchOpen ? <X size={18} /> : <Search size={18} />}
+    </button>
+  )
 
+  return (
+    <>
+      <PageHeader
+        title="Resource Center"
+        fallbackHref="/teacher"
+        action={searchTrigger}
+      />
+
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div
           role="tablist"
           aria-label="Resource Center sections"
@@ -622,227 +625,227 @@ export function TeacherResourcesClient({
             </span>
           </button>
         </div>
-      </div>
 
-      {!loading && !token && (
-        <Card className="border-destructive/50 bg-destructive/10">
-          <CardContent className="py-3 text-sm text-destructive">
-            Session expired or missing. Please sign in again to upload or manage resources.
-          </CardContent>
-        </Card>
-      )}
-
-      {tab === 'manage' && searchOpen && (
-        <Card className="p-3 sm:p-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              submitSearch(draftQuery)
-            }}
-            className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
-          >
-            <div className="relative w-full flex-1">
-              <Search
-                size={16}
-                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                type="text"
-                value={draftQuery}
-                onChange={(e) => setDraftQuery(e.target.value)}
-                placeholder="Search resources by title, subject, class, or file..."
-                className="pl-8 pr-8"
-                aria-label="Search resources"
-                autoFocus
-              />
-              {draftQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftQuery('')
-                    setAppliedQuery('')
-                  }}
-                  aria-label="Clear search"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1 rounded-md border border-border bg-background p-1">
-              {STATUS_FILTERS.map(({ key, label }) => (
-                <Button
-                  key={key}
-                  type="button"
-                  size="sm"
-                  variant={statusFilter === key ? 'primary' : 'ghost'}
-                  onClick={() => setStatusFilter(key)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <Button type="submit" className="flex-1 sm:flex-none">
-                Search
-              </Button>
-              {hasActiveFilter && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={clearSearch}
-                  className="flex-1 sm:flex-none"
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {tab === 'manage' && (
-        <div className="grid grid-cols-2 gap-3">
-          <Card>
-            <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-              <FileText className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Files</p>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="text-base font-bold text-foreground sm:text-lg">{stats.count}</p>
-                  <p className="text-[11px] text-muted-foreground sm:text-xs">
-                    <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                      {stats.published} pub
-                    </span>
-                    {' · '}
-                    <span>
-                      {stats.drafts} {stats.drafts === 1 ? 'draft' : 'drafts'}
-                    </span>
-                  </p>
-                </div>
-              </div>
+        {!loading && !token && (
+          <Card className="border-destructive/50 bg-destructive/10">
+            <CardContent className="py-3 text-sm text-destructive">
+              Session expired or missing. Please sign in again to upload or manage resources.
             </CardContent>
           </Card>
+        )}
 
-          <Card>
-            <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-              <HardDrive className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Storage Used</p>
-                <p className="truncate text-base font-bold text-foreground sm:text-lg">
-                  {formatFileSize(stats.bytes)}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {tab === 'upload' && (
-        <ResourceBulkUpload
-          bearerToken={token}
-          onUploaded={(created) => {
-            setResources((prev) => [...created, ...prev])
-            setTab('manage')
-          }}
-        />
-      )}
-
-      {tab === 'manage' && (
-        <>
-          {loading ? (
-            <PageSkeleton variant="list" className="px-0 py-0" />
-          ) : hasActiveFilter ? (
-            searchMatches.length === 0 ? (
-              <Card className="border-dashed px-6 py-16 text-center">
-                <FileText size={40} className="mx-auto mb-4 text-brand-accent opacity-30" />
-                <h3 className="text-xl font-bold text-foreground">
-                  No resources match
-                  {appliedQuery && <> for &ldquo;{appliedQuery}&rdquo;</>}
-                  {statusFilter !== 'all' && <> with status &ldquo;{statusFilter}&rdquo;</>}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Try a different search term or{' '}
+        {tab === 'manage' && searchOpen && (
+          <Card className="p-3 sm:p-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitSearch(draftQuery)
+              }}
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+            >
+              <div className="relative w-full flex-1">
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="text"
+                  value={draftQuery}
+                  onChange={(e) => setDraftQuery(e.target.value)}
+                  placeholder="Search resources by title, subject, class, or file..."
+                  className="pl-8 pr-8"
+                  aria-label="Search resources"
+                  autoFocus
+                />
+                {draftQuery && (
                   <button
                     type="button"
-                    onClick={clearSearch}
-                    className="font-medium text-brand-accent underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setDraftQuery('')
+                      setAppliedQuery('')
+                    }}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   >
-                    clear all filters
+                    <X size={14} />
                   </button>
-                  .
-                </p>
-              </Card>
-            ) : (
-              <Card className="overflow-hidden">
-                <div className="divide-y divide-border">{searchMatches.map(renderResourceRow)}</div>
-              </Card>
-            )
-          ) : (
-            <ResourceFolderExplorer
-              path={path}
-              onChangePath={setPath}
-              classFolders={classFolders}
-              termFolders={termFolders}
-              categoryFolders={categoryFolders}
-              filesInCategory={filesInCategory}
-              subjectOptions={subjectOptionsInCategory}
-              subjectFilter={subjectFilter}
-              onSubjectFilterChange={setSubjectFilter}
-              onOpenUpload={() => setTab('upload')}
-              summarizeItems={summarizeItems}
-              renderRow={renderResourceRow}
-            />
-          )}
-        </>
-      )}
+                )}
+              </div>
 
-      {tab === 'purchases' && (
-        <div className="space-y-3">
-          {purchases.length === 0 ? (
-            <EmptyState
-              icon={OrderCartCheckIcon as unknown as LucideIcon}
-              title="No orders yet"
-              description="No completed and pending order yet."
-            />
-          ) : (
-            purchases.map((ord) => (
-              <Card key={ord.order_ref}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <p className="font-bold text-foreground">{ord.order_ref}</p>
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold uppercase text-foreground">
-                        {ord.status}
+              <div className="flex items-center gap-1 rounded-md border border-border bg-background p-1">
+                {STATUS_FILTERS.map(({ key, label }) => (
+                  <Button
+                    key={key}
+                    type="button"
+                    size="sm"
+                    variant={statusFilter === key ? 'primary' : 'ghost'}
+                    onClick={() => setStatusFilter(key)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1 sm:flex-none">
+                  Search
+                </Button>
+                {hasActiveFilter && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={clearSearch}
+                    className="flex-1 sm:flex-none"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </form>
+          </Card>
+        )}
+
+        {tab === 'manage' && (
+          <div className="grid grid-cols-2 gap-3">
+            <Card>
+              <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
+                <FileText className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Files</p>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <p className="text-base font-bold text-foreground sm:text-lg">{stats.count}</p>
+                    <p className="text-[11px] text-muted-foreground sm:text-xs">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                        {stats.published} pub
                       </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {ord.provider.replace('_', ' ').toUpperCase()} · UGX {ord.total_ugx.toLocaleString()} · {ord.items.length} file(s)
+                      {' · '}
+                      <span>
+                        {stats.drafts} {stats.drafts === 1 ? 'draft' : 'drafts'}
+                      </span>
                     </p>
                   </div>
-                  {ord.status === 'paid' && ord.items.length > 0 && (
-                    <Button
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
+                <HardDrive className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Storage Used</p>
+                  <p className="truncate text-base font-bold text-foreground sm:text-lg">
+                    {formatFileSize(stats.bytes)}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {tab === 'upload' && (
+          <ResourceBulkUpload
+            bearerToken={token}
+            onUploaded={(created) => {
+              setResources((prev) => [...created, ...prev])
+              setTab('manage')
+            }}
+          />
+        )}
+
+        {tab === 'manage' && (
+          <>
+            {loading ? (
+              <PageSkeleton variant="list" className="px-0 py-0" />
+            ) : hasActiveFilter ? (
+              searchMatches.length === 0 ? (
+                <Card className="border-dashed px-6 py-16 text-center">
+                  <FileText size={40} className="mx-auto mb-4 text-brand-accent opacity-30" />
+                  <h3 className="text-xl font-bold text-foreground">
+                    No resources match
+                    {appliedQuery && <> for &ldquo;{appliedQuery}&rdquo;</>}
+                    {statusFilter !== 'all' && <> with status &ldquo;{statusFilter}&rdquo;</>}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Try a different search term or{' '}
+                    <button
                       type="button"
-                      size="sm"
-                      variant="primary"
-                      disabled={downloadingRef === ord.order_ref}
-                      onClick={() => handleDownloadOrder(ord)}
+                      onClick={clearSearch}
+                      className="font-medium text-brand-accent underline-offset-2 hover:underline"
                     >
-                      {downloadingRef === ord.order_ref ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        `Download (${ord.items.length})`
-                      )}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
-      )}
+                      clear all filters
+                    </button>
+                    .
+                  </p>
+                </Card>
+              ) : (
+                <Card className="overflow-hidden">
+                  <div className="divide-y divide-border">{searchMatches.map(renderResourceRow)}</div>
+                </Card>
+              )
+            ) : (
+              <ResourceFolderExplorer
+                path={path}
+                onChangePath={setPath}
+                classFolders={classFolders}
+                termFolders={termFolders}
+                categoryFolders={categoryFolders}
+                filesInCategory={filesInCategory}
+                subjectOptions={subjectOptionsInCategory}
+                subjectFilter={subjectFilter}
+                onSubjectFilterChange={setSubjectFilter}
+                onOpenUpload={() => setTab('upload')}
+                summarizeItems={summarizeItems}
+                renderRow={renderResourceRow}
+              />
+            )}
+          </>
+        )}
+
+        {tab === 'purchases' && (
+          <div className="space-y-3">
+            {purchases.length === 0 ? (
+              <EmptyState
+                icon={OrderCartCheckIcon as unknown as LucideIcon}
+                title="No orders yet"
+                description="No completed and pending order yet."
+              />
+            ) : (
+              purchases.map((ord) => (
+                <Card key={ord.order_ref}>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <p className="font-bold text-foreground">{ord.order_ref}</p>
+                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold uppercase text-foreground">
+                          {ord.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {ord.provider.replace('_', ' ').toUpperCase()} · UGX {ord.total_ugx.toLocaleString()} · {ord.items.length} file(s)
+                      </p>
+                    </div>
+                    {ord.status === 'paid' && ord.items.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={downloadingRef === ord.order_ref}
+                        onClick={() => handleDownloadOrder(ord)}
+                      >
+                        {downloadingRef === ord.order_ref ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          `Download (${ord.items.length})`
+                        )}
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        )}
+      </div>
 
       <Dialog open={previewTarget !== null} onOpenChange={(open) => !open && setPreviewTarget(null)}>
         <DialogContent className="flex h-[84vh] max-w-4xl flex-col p-0">
@@ -917,6 +920,6 @@ export function TeacherResourcesClient({
         loading={deleting}
         onConfirm={confirmDelete}
       />
-    </div>
+    </>
   )
 }
