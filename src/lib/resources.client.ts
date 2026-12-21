@@ -104,6 +104,26 @@ export interface BulkUploadItemInput {
   meta: BulkUploadMetaInput
 }
 
+export interface UpdateResourcePayload {
+  title?: string
+  description?: string | null
+  category_id?: number
+  class_id?: number
+  term_id?: number
+  subject_id?: number
+  is_published?: boolean
+}
+
+export interface PaginatedResourcesResponse {
+  data: AcademicResource[]
+  meta?: {
+    page: number
+    per_page: number
+    total: number
+    last_page: number
+  }
+}
+
 function unwrapArray<T>(json: unknown): T[] {
   if (Array.isArray(json)) return json as T[]
   if (json && typeof json === 'object' && Array.isArray((json as { data?: unknown }).data)) {
@@ -119,9 +139,16 @@ async function parseError(res: Response, fallback: string): Promise<string> {
     if (typeof data?.error?.message === 'string') return data.error.message
     if (typeof data?.message === 'string') return data.message
   } catch {
-    // ignore non-JSON body
   }
   return `${fallback} (${res.status})`
+}
+
+function authHeaders(bearerToken: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra ?? {}) }
+  if (bearerToken) {
+    headers.Authorization = `Bearer ${bearerToken}`
+  }
+  return headers
 }
 
 export async function fetchAcademicTerms(activeOnly = true): Promise<AcademicTerm[]> {
@@ -259,16 +286,98 @@ export async function bulkUploadResources(
     form.append('files', item.file, item.file.name)
   })
 
-  const headers: Record<string, string> = {}
-  if (bearerToken) {
-    headers.Authorization = `Bearer ${bearerToken}`
-  }
-
   const res = await fetch(apiUrl('/api/v1/teacher/resources/bulk'), {
     method: 'POST',
-    headers,
+    headers: authHeaders(bearerToken),
     body: form,
   })
   if (!res.ok) throw new Error(await parseError(res, 'Bulk upload failed'))
   return unwrapArray<AcademicResource>(await res.json())
+}
+
+export async function fetchTeacherResources(
+  bearerToken: string,
+  params?: { page?: number; perPage?: number; q?: string },
+): Promise<PaginatedResourcesResponse> {
+  const qs = new URLSearchParams()
+  if (params?.page) qs.set('page', String(params.page))
+  if (params?.perPage) qs.set('per_page', String(params.perPage))
+  if (params?.q?.trim()) qs.set('q', params.q.trim())
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+
+  const res = await fetch(apiUrl(`/api/v1/teacher/resources${suffix}`), {
+    headers: authHeaders(bearerToken),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to load resources'))
+  const json = (await res.json()) as PaginatedResourcesResponse
+  return {
+    data: Array.isArray(json?.data) ? json.data : [],
+    meta: json?.meta,
+  }
+}
+
+export async function fetchTeacherPurchases(bearerToken: string): Promise<OrderStatus[]> {
+  const res = await fetch(apiUrl('/api/v1/teacher/resources/purchases'), {
+    headers: authHeaders(bearerToken),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to load orders'))
+  return unwrapArray<OrderStatus>(await res.json())
+}
+
+export async function updateTeacherResource(
+  resourceId: number,
+  payload: UpdateResourcePayload,
+  bearerToken: string,
+): Promise<AcademicResource> {
+  const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}`), {
+    method: 'PATCH',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to update resource'))
+  return (await res.json()) as AcademicResource
+}
+
+export async function replaceTeacherResourceFile(
+  resourceId: number,
+  file: File,
+  bearerToken: string,
+): Promise<AcademicResource> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+
+  const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}/file`), {
+    method: 'POST',
+    headers: authHeaders(bearerToken),
+    body: form,
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to replace file'))
+  return (await res.json()) as AcademicResource
+}
+
+export async function setTeacherResourcePublished(
+  resourceId: number,
+  published: boolean,
+  bearerToken: string,
+): Promise<AcademicResource> {
+  const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}/publish`), {
+    method: 'POST',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ published }),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to update publish status'))
+  return (await res.json()) as AcademicResource
+}
+
+export async function deleteTeacherResource(
+  resourceId: number,
+  bearerToken: string,
+): Promise<void> {
+  const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}`), {
+    method: 'DELETE',
+    headers: authHeaders(bearerToken),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to delete resource'))
 }
