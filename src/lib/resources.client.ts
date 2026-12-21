@@ -27,6 +27,17 @@ export interface ResourceCategory {
   is_active: boolean
 }
 
+export interface ClassOption {
+  id: number
+  name: string
+}
+
+export interface SubjectOption {
+  id: number
+  name: string
+  class_id?: number
+}
+
 export interface AcademicResource {
   id: number
   title: string
@@ -124,6 +135,59 @@ export interface PaginatedResourcesResponse {
   }
 }
 
+interface CacheEntry<T> {
+  value: T
+  expiresAt: number
+}
+
+const memoryCache = new Map<string, CacheEntry<unknown>>()
+const inflightRequests = new Map<string, Promise<unknown>>()
+
+async function cachedFetchJson<T>(
+  key: string,
+  url: string,
+  ttlMs: number,
+  init?: RequestInit,
+): Promise<T> {
+  const now = Date.now()
+  const hit = memoryCache.get(key) as CacheEntry<T> | undefined
+  if (hit && hit.expiresAt > now) {
+    return hit.value
+  }
+
+  const inflight = inflightRequests.get(key) as Promise<T> | undefined
+  if (inflight) {
+    return inflight
+  }
+
+  const promise = (async () => {
+    const res = await fetch(url, init)
+    if (!res.ok) {
+      throw new Error(await parseError(res, 'Request failed'))
+    }
+    const data = (await res.json()) as T
+    memoryCache.set(key, { value: data, expiresAt: Date.now() + ttlMs })
+    return data
+  })().finally(() => {
+    inflightRequests.delete(key)
+  })
+
+  inflightRequests.set(key, promise)
+  return promise
+}
+
+export function invalidateResourceCache(prefix?: string): void {
+  if (!prefix) {
+    memoryCache.clear()
+    return
+  }
+  for (const key of memoryCache.keys()) {
+    if (key.startsWith(prefix)) {
+      memoryCache.delete(key)
+    }
+  }
+}
+
 function unwrapArray<T>(json: unknown): T[] {
   if (Array.isArray(json)) return json as T[]
   if (json && typeof json === 'object' && Array.isArray((json as { data?: unknown }).data)) {
@@ -139,6 +203,7 @@ async function parseError(res: Response, fallback: string): Promise<string> {
     if (typeof data?.error?.message === 'string') return data.error.message
     if (typeof data?.message === 'string') return data.message
   } catch {
+    // ignore non-JSON error body
   }
   return `${fallback} (${res.status})`
 }
@@ -151,18 +216,87 @@ function authHeaders(bearerToken: string, extra?: Record<string, string>): Recor
   return headers
 }
 
+export async function fetchPublicClasses(): Promise<ClassOption[]> {
+  const json = await cachedFetchJson<unknown>(
+    'meta:classes',
+    apiUrl('/api/v1/config/classes'),
+    10 * 60_000,
+  )
+  return unwrapArray<ClassOption>(json)
+}
+
+export async function fetchSubjectsForClass(classId?: number): Promise<SubjectOption[]> {
+  const key = classId ? `meta:subjects:${classId}` : 'meta:subjects:all'
+  const qs = classId ? `?class_id=${encodeURIComponent(String(classId))}` : ''
+  const json = await cachedFetchJson<unknown>(
+    key,
+    apiUrl(`/api/v1/resources/subjects${qs}`),
+    10 * 60_000,
+  )
+  const list = unwrapArray<SubjectOption>(json)
+  if (!classId) return list
+  const scoped = list.filter(
+    (s) => s.class_id === undefined || s.class_id === null || Number(s.class_id) === classId,
+  )
+  return scoped.length > 0 ? scoped : list
+}
+
 export async function fetchAcademicTerms(activeOnly = true): Promise<AcademicTerm[]> {
+  const key = `meta:terms:${activeOnly ? 'active' : 'all'}`
   const qs = activeOnly ? '?active_only=true' : '?active_only=false'
-  const res = await fetch(apiUrl(`/api/v1/resources/terms${qs}`), { cache: 'no-store' })
-  if (!res.ok) throw new Error(await parseError(res, 'Failed to load academic terms'))
-  return unwrapArray<AcademicTerm>(await res.json())
+  const json = await cachedFetchJson<unknown>(
+    key,
+    apiUrl(`/api/v1/resources/terms${qs}`),
+    10 * 60_000,
+  )
+  return unwrapArray<AcademicTerm>(json)
 }
 
 export async function fetchResourceCategories(activeOnly = true): Promise<ResourceCategory[]> {
+  const key = `meta:categories:${activeOnly ? 'active' : 'all'}`
   const qs = activeOnly ? '?active_only=true' : '?active_only=false'
-  const res = await fetch(apiUrl(`/api/v1/resources/categories${qs}`), { cache: 'no-store' })
-  if (!res.ok) throw new Error(await parseError(res, 'Failed to load resource categories'))
-  return unwrapArray<ResourceCategory>(await res.json())
+  const json = await cachedFetchJson<unknown>(
+    key,
+    apiUrl(`/api/v1/resources/categories${qs}`),
+    10 * 60_000,
+  )
+  return unwrapArray<ResourceCategory>(json)
+}
+
+export async function fetchPublishedCatalog(params?: {
+  page?: number
+  perPage?: number
+  classId?: number
+  termId?: number
+  subjectId?: number
+  categoryId?: number
+  q?: string
+}): Promise<PaginatedResourcesResponse> {
+  const qs = new URLSearchParams()
+  if (params?.page) qs.set('page', String(params.page))
+  if (params?.perPage) qs.set('per_page', String(params.perPage))
+  if (params?.classId) qs.set('class_id', String(params.classId))
+  if (params?.termId) qs.set('term_id', String(params.termId))
+  if (params?.subjectId) qs.set('subject_id', String(params.subjectId))
+  if (params?.categoryId) qs.set('category_id', String(params.categoryId))
+  if (params?.q?.trim()) qs.set('q', params.q.trim())
+
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  const key = `catalog:${suffix}`
+  const json = await cachedFetchJson<unknown>(
+    key,
+    apiUrl(`/api/v1/resources/catalog${suffix}`),
+    60_000,
+  )
+
+  if (Array.isArray(json)) {
+    return { data: json as AcademicResource[] }
+  }
+  const paged = json as PaginatedResourcesResponse
+  return {
+    data: Array.isArray(paged?.data) ? paged.data : [],
+    meta: paged?.meta,
+  }
 }
 
 export async function browseResources(params: {
@@ -292,6 +426,7 @@ export async function bulkUploadResources(
     body: form,
   })
   if (!res.ok) throw new Error(await parseError(res, 'Bulk upload failed'))
+  invalidateResourceCache('catalog:')
   return unwrapArray<AcademicResource>(await res.json())
 }
 
@@ -337,6 +472,7 @@ export async function updateTeacherResource(
     body: JSON.stringify(payload),
   })
   if (!res.ok) throw new Error(await parseError(res, 'Failed to update resource'))
+  invalidateResourceCache('catalog:')
   return (await res.json()) as AcademicResource
 }
 
@@ -354,6 +490,7 @@ export async function replaceTeacherResourceFile(
     body: form,
   })
   if (!res.ok) throw new Error(await parseError(res, 'Failed to replace file'))
+  invalidateResourceCache('catalog:')
   return (await res.json()) as AcademicResource
 }
 
@@ -368,6 +505,7 @@ export async function setTeacherResourcePublished(
     body: JSON.stringify({ published }),
   })
   if (!res.ok) throw new Error(await parseError(res, 'Failed to update publish status'))
+  invalidateResourceCache('catalog:')
   return (await res.json()) as AcademicResource
 }
 
@@ -380,4 +518,5 @@ export async function deleteTeacherResource(
     headers: authHeaders(bearerToken),
   })
   if (!res.ok) throw new Error(await parseError(res, 'Failed to delete resource'))
+  invalidateResourceCache('catalog:')
 }

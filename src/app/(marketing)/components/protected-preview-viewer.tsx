@@ -12,6 +12,27 @@ interface ProtectedPreviewViewerProps {
   onSelectForCheckout: (resource: AcademicResource) => void
 }
 
+interface CachedPreview {
+  pages: string[]
+  docHtml: string | null
+  fallbackImageMode: boolean
+}
+
+const MAX_PREVIEW_CACHE_ENTRIES = 24
+const previewCache = new Map<number, CachedPreview>()
+
+function setCachedPreview(id: number, value: CachedPreview) {
+  if (previewCache.has(id)) {
+    previewCache.delete(id)
+  } else if (previewCache.size >= MAX_PREVIEW_CACHE_ENTRIES) {
+    const oldestKey = previewCache.keys().next().value
+    if (oldestKey !== undefined) {
+      previewCache.delete(oldestKey)
+    }
+  }
+  previewCache.set(id, value)
+}
+
 function isPdfResource(resource: AcademicResource): boolean {
   return (
     resource.file_mime?.toLowerCase().includes('pdf') ||
@@ -22,10 +43,7 @@ function isPdfResource(resource: AcademicResource): boolean {
 function isDocxResource(resource: AcademicResource): boolean {
   const mime = resource.file_mime?.toLowerCase() ?? ''
   const name = resource.file_name.toLowerCase()
-  return (
-    mime.includes('wordprocessingml.document') ||
-    name.endsWith('.docx')
-  )
+  return mime.includes('wordprocessingml.document') || name.endsWith('.docx')
 }
 
 function isWordResource(resource: AcademicResource): boolean {
@@ -68,16 +86,28 @@ export function ProtectedPreviewViewer({
   currency,
   onSelectForCheckout,
 }: ProtectedPreviewViewerProps) {
-  const [pages, setPages] = useState<string[]>([])
-  const [docHtml, setDocHtml] = useState<string | null>(null)
+  const cached = !isPaid ? previewCache.get(resource.id) : undefined
+
+  const [pages, setPages] = useState<string[]>(cached?.pages ?? [])
+  const [docHtml, setDocHtml] = useState<string | null>(cached?.docHtml ?? null)
   const [loadingPages, setLoadingPages] = useState(false)
-  const [fallbackImageMode, setFallbackImageMode] = useState(false)
+  const [fallbackImageMode, setFallbackImageMode] = useState(cached?.fallbackImageMode ?? false)
 
   useEffect(() => {
     if (isPaid) {
       setPages([])
       setDocHtml(null)
       setFallbackImageMode(false)
+      setLoadingPages(false)
+      return
+    }
+
+    const hit = previewCache.get(resource.id)
+    if (hit) {
+      setPages(hit.pages)
+      setDocHtml(hit.docHtml)
+      setFallbackImageMode(hit.fallbackImageMode)
+      setLoadingPages(false)
       return
     }
 
@@ -92,57 +122,76 @@ export function ProtectedPreviewViewer({
       const previewBase = getResourcePreviewUrl(resource.id)
       const previewUrl = `${previewBase}${previewBase.includes('?') ? '&' : '?'}preview=1`
 
+      const storeFallback = () => {
+        if (cancelled) return
+        setFallbackImageMode(true)
+        setCachedPreview(resource.id, { pages: [], docHtml: null, fallbackImageMode: true })
+      }
+
       try {
         if (isWordResource(resource)) {
           if (!isDocxResource(resource)) {
-            if (!cancelled) setFallbackImageMode(true)
+            storeFallback()
             return
           }
 
-          const res = await fetch(previewUrl, { cache: 'no-store' })
+          const res = await fetch(previewUrl)
           if (!res.ok) throw new Error('Preview fetch failed')
 
           const contentType = (res.headers.get('content-type') ?? '').toLowerCase()
           if (contentType.startsWith('image/')) {
-            if (!cancelled) setFallbackImageMode(true)
+            storeFallback()
             return
           }
 
-          const mammoth = await import('mammoth')
-          const arrayBuffer = await res.arrayBuffer()
+          const [mammoth, arrayBuffer] = await Promise.all([
+            import('mammoth'),
+            res.arrayBuffer(),
+          ])
+          if (cancelled) return
+
           const result = await mammoth.convertToHtml({ arrayBuffer })
           const cleanHtml = sanitizePreviewHtml(result.value)
 
-          if (!cancelled) {
-            if (cleanHtml.trim().length > 0) {
-              setDocHtml(cleanHtml)
-            } else {
-              setFallbackImageMode(true)
-            }
+          if (cancelled) return
+          if (cleanHtml.trim().length > 0) {
+            setDocHtml(cleanHtml)
+            setCachedPreview(resource.id, {
+              pages: [],
+              docHtml: cleanHtml,
+              fallbackImageMode: false,
+            })
+          } else {
+            storeFallback()
           }
           return
         }
 
         if (!isPdfResource(resource)) {
-          if (!cancelled) setFallbackImageMode(true)
+          storeFallback()
           return
         }
 
-        const res = await fetch(previewUrl, { cache: 'no-store' })
+        const res = await fetch(previewUrl)
         if (!res.ok) throw new Error('Preview fetch failed')
 
         const contentType = res.headers.get('content-type') ?? ''
         if (!contentType.includes('pdf')) {
-          if (!cancelled) setFallbackImageMode(true)
+          storeFallback()
           return
         }
 
-        const pdfjs = await import('pdfjs-dist')
+        const [pdfjs, rawBuffer] = await Promise.all([
+          import('pdfjs-dist'),
+          res.arrayBuffer(),
+        ])
+        if (cancelled) return
+
         if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
           pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
         }
 
-        const data = new Uint8Array(await res.arrayBuffer())
+        const data = new Uint8Array(rawBuffer)
         const doc = await pdfjs.getDocument({ data }).promise
         const pageLimit = Math.min(doc.numPages, 2)
         const rendered: string[] = []
@@ -154,6 +203,7 @@ export function ProtectedPreviewViewer({
             : '#F06724'
 
         for (let pageNum = 1; pageNum <= pageLimit; pageNum += 1) {
+          if (cancelled) return
           const page = await doc.getPage(pageNum)
           const viewport = page.getViewport({ scale: 1.25 })
           const canvas = document.createElement('canvas')
@@ -177,17 +227,19 @@ export function ProtectedPreviewViewer({
           rendered.push(canvas.toDataURL('image/jpeg', 0.82))
         }
 
-        if (!cancelled) {
-          if (rendered.length > 0) {
-            setPages(rendered)
-          } else {
-            setFallbackImageMode(true)
-          }
+        if (cancelled) return
+        if (rendered.length > 0) {
+          setPages(rendered)
+          setCachedPreview(resource.id, {
+            pages: rendered,
+            docHtml: null,
+            fallbackImageMode: false,
+          })
+        } else {
+          storeFallback()
         }
       } catch {
-        if (!cancelled) {
-          setFallbackImageMode(true)
-        }
+        storeFallback()
       } finally {
         if (!cancelled) {
           setLoadingPages(false)

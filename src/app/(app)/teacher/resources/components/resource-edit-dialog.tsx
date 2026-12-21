@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,13 +17,10 @@ import { Select } from '@/components/ui/select'
 import type {
   AcademicResource,
   AcademicTerm,
+  ClassOption,
   ResourceCategory,
+  SubjectOption,
 } from '@/lib/resources.client'
-
-interface Option {
-  id: number
-  name: string
-}
 
 interface ResourceEditDialogProps {
   resource: AcademicResource | null
@@ -31,10 +28,10 @@ interface ResourceEditDialogProps {
   busy: boolean
   savingDetails: boolean
   replacingFile: boolean
-  classes: Option[]
+  classes: ClassOption[]
   terms: AcademicTerm[]
   categories: ResourceCategory[]
-  subjects: Option[]
+  subjects: SubjectOption[]
   loadingSubjects: boolean
   replacementFile: File | null
   confirmDeleteReupload: boolean
@@ -100,24 +97,27 @@ export function ResourceEditDialog({
   }, [resource, initialTab])
 
   useEffect(() => {
-    if (subjects.length === 0) return
+    if (loadingSubjects || subjects.length === 0) return
     if (!subjects.some((s) => s.id === subjectId)) {
       setSubjectId(subjects[0].id)
     }
-  }, [subjects, subjectId])
+  }, [loadingSubjects, subjects, subjectId])
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    await onSaveDetails({
-      title,
-      description: description.trim() || null,
-      categoryId,
-      classId,
-      termId,
-      subjectId,
-      isPublished,
-    })
-  }
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault()
+      await onSaveDetails({
+        title,
+        description: description.trim() || null,
+        categoryId,
+        classId,
+        termId,
+        subjectId,
+        isPublished,
+      })
+    },
+    [categoryId, classId, description, isPublished, onSaveDetails, subjectId, termId, title],
+  )
 
   return (
     <Dialog

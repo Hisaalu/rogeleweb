@@ -38,33 +38,24 @@ import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast-provider'
 import { ProtectedPreviewViewer } from './protected-preview-viewer'
 import {
-  apiUrl,
-  browseResources,
   checkoutResources,
   fetchAcademicTerms,
   fetchOrderStatus,
+  fetchPublishedCatalog,
+  fetchPublicClasses,
   fetchResourceCategories,
+  fetchSubjectsForClass,
   retryOrderPayment,
   runSequentialDownloads,
   type AcademicResource,
   type AcademicTerm,
-  type CategoryGroup,
+  type ClassOption,
   type DownloadProgressState,
   type OrderStatus,
   type PaymentProvider,
   type ResourceCategory,
+  type SubjectOption,
 } from '@/lib/resources.client'
-
-interface ClassOption {
-  id: number
-  name: string
-}
-
-interface SubjectOption {
-  id: number
-  name: string
-  class_id?: number
-}
 
 interface FolderPath {
   classId: number | null
@@ -312,7 +303,6 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   const [loadingFilters, setLoadingFilters] = useState(true)
   const [loadingBrowse, setLoadingBrowse] = useState(false)
   const [resources, setResources] = useState<AcademicResource[]>([])
-  const [resourceIndex, setResourceIndex] = useState<Record<number, AcademicResource>>({})
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [previewTarget, setPreviewTarget] = useState<AcademicResource | null>(null)
 
@@ -331,91 +321,46 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   const isDownloadingAllRef = useRef(false)
   const processedPaidOrderRef = useRef<string | null>(null)
 
-  const loadSubjectsForClass = useCallback(async (classId: number) => {
-    const res = await fetch(
-      apiUrl(`/api/v1/resources/subjects?class_id=${encodeURIComponent(String(classId))}`),
-      { cache: 'no-store' },
-    )
-    if (!res.ok) return []
-    const json = await res.json()
-    const list: SubjectOption[] = Array.isArray(json)
-      ? json
-      : Array.isArray(json?.data)
-        ? json.data
-        : []
-    const scoped = list.filter(
-      (s) =>
-        s.class_id === undefined ||
-        s.class_id === null ||
-        Number(s.class_id) === classId,
-    )
-    return scoped.length > 0 ? scoped : list
-  }, [])
-
   useEffect(() => {
     let active = true
     async function loadCatalogue() {
       setLoadingFilters(true)
       setLoadingBrowse(true)
       try {
-        const [classesRes, termsData, catsData] = await Promise.all([
-          fetch(apiUrl('/api/v1/config/classes'), { cache: 'no-store' }),
-          fetchAcademicTerms(true),
-          fetchResourceCategories(true),
-        ])
-        if (!classesRes.ok) throw new Error('Failed to load classes')
-        const classesJson = await classesRes.json()
-        const classList: ClassOption[] = Array.isArray(classesJson)
-          ? classesJson
-          : Array.isArray(classesJson?.data)
-            ? classesJson.data
-            : []
+        const [classList, termsData, catsData, catalogResp, subjectsList] =
+          await Promise.all([
+            fetchPublicClasses(),
+            fetchAcademicTerms(true),
+            fetchResourceCategories(true),
+            fetchPublishedCatalog(),
+            fetchSubjectsForClass(),
+          ])
         if (!active) return
 
         setClasses(classList)
         setTerms(termsData)
         setCategories(catsData)
 
-        const subjectEntries = await Promise.all(
-          classList.map(async (c) => [c.id, await loadSubjectsForClass(c.id)] as const),
-        )
-        if (!active) return
-        setSubjectsByClass(Object.fromEntries(subjectEntries))
-
-        const combos: Array<{ classId: number; termId: number; subjectId: number }> = []
+        const byClass: Record<number, SubjectOption[]> = {}
         for (const c of classList) {
-          const subs = subjectEntries.find(([id]) => id === c.id)?.[1] ?? []
-          for (const t of termsData) {
-            for (const s of subs) {
-              combos.push({ classId: c.id, termId: t.id, subjectId: s.id })
-            }
-          }
+          const scoped = subjectsList.filter(
+            (s) =>
+              s.class_id === undefined ||
+              s.class_id === null ||
+              Number(s.class_id) === c.id,
+          )
+          byClass[c.id] = scoped.length > 0 ? scoped : subjectsList
         }
+        setSubjectsByClass(byClass)
 
-        const results = await Promise.allSettled(
-          combos.map((combo) => browseResources(combo)),
-        )
-        if (!active) return
-
-        const collected: AcademicResource[] = []
         const seen = new Set<number>()
-        for (const res of results) {
-          if (res.status !== 'fulfilled') continue
-          for (const group of res.value as CategoryGroup[]) {
-            for (const item of group.resources) {
-              if (seen.has(item.id)) continue
-              seen.add(item.id)
-              collected.push(item)
-            }
-          }
+        const collected: AcademicResource[] = []
+        for (const item of catalogResp.data) {
+          if (seen.has(item.id)) continue
+          seen.add(item.id)
+          collected.push(item)
         }
-
         setResources(collected)
-        setResourceIndex((prev) => {
-          const next = { ...prev }
-          for (const item of collected) next[item.id] = item
-          return next
-        })
       } catch (err) {
         if (active) {
           showToast(
@@ -434,7 +379,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     return () => {
       active = false
     }
-  }, [loadSubjectsForClass, showToast])
+  }, [showToast])
 
   const triggerSequentialDownloads = useCallback(async (paidOrder: OrderStatus) => {
     if (isDownloadingAllRef.current || paidOrder.items.length === 0) return
@@ -479,7 +424,6 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     }
   }, [])
 
-  // Restore any active/recent order from sessionStorage once on mount
   useEffect(() => {
     const saved = readStoredOrder()
     if (!saved) return
@@ -591,14 +535,28 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     setCheckoutOpen(true)
   }, [])
 
+  const resourceById = useMemo(() => {
+    const map = new Map<number, AcademicResource>()
+    for (const item of resources) map.set(item.id, item)
+    return map
+  }, [resources])
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+
   const selectedItems = useMemo(
-    () => selectedIds.map((id) => resourceIndex[id]).filter(Boolean),
-    [selectedIds, resourceIndex],
+    () =>
+      selectedIds
+        .map((id) => resourceById.get(id))
+        .filter((item): item is AcademicResource => Boolean(item)),
+    [selectedIds, resourceById],
   )
 
   const checkoutItems = useMemo(
-    () => checkoutIds.map((id) => resourceIndex[id]).filter(Boolean),
-    [checkoutIds, resourceIndex],
+    () =>
+      checkoutIds
+        .map((id) => resourceById.get(id))
+        .filter((item): item is AcademicResource => Boolean(item)),
+    [checkoutIds, resourceById],
   )
 
   const totalUGX = useMemo(
@@ -614,22 +572,36 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
     [order, checkoutItems],
   )
 
+  const searchableResources = useMemo(
+    () =>
+      resources.map((item) => ({
+        item,
+        haystack: [
+          item.title,
+          item.file_name,
+          item.category_name,
+          item.class_name,
+          item.term_name,
+          item.subject_name,
+          item.description ?? '',
+        ]
+          .join(' ')
+          .toLowerCase(),
+      })),
+    [resources],
+  )
+
   const hasActiveSearch = appliedQuery.trim().length > 0
 
   const searchMatches = useMemo(() => {
     if (!hasActiveSearch) return []
     const q = appliedQuery.trim().toLowerCase()
-    return resources.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.file_name.toLowerCase().includes(q) ||
-        item.category_name.toLowerCase().includes(q) ||
-        item.class_name.toLowerCase().includes(q) ||
-        item.term_name.toLowerCase().includes(q) ||
-        item.subject_name.toLowerCase().includes(q) ||
-        (item.description ?? '').toLowerCase().includes(q),
-    )
-  }, [resources, appliedQuery, hasActiveSearch])
+    const matches: AcademicResource[] = []
+    for (const entry of searchableResources) {
+      if (entry.haystack.includes(q)) matches.push(entry.item)
+    }
+    return matches
+  }, [searchableResources, appliedQuery, hasActiveSearch])
 
   const termSortOrder = useMemo(
     () => new Map(terms.map((t) => [t.id, t.sort_order])),
@@ -837,7 +809,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   )
 
   const renderResourceRow = (item: AcademicResource) => {
-    const isSelected = selectedIds.includes(item.id)
+    const isSelected = selectedSet.has(item.id)
     const isPaid = paidResourceIds.has(item.id)
     return (
       <div

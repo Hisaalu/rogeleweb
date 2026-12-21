@@ -1,5 +1,6 @@
 'use client'
 
+import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ChevronRight,
@@ -27,6 +28,13 @@ export interface FolderBucket {
   items: AcademicResource[]
 }
 
+export interface FolderSummary {
+  count: number
+  published: number
+  drafts: number
+  bytes: number
+}
+
 interface Props {
   path: FolderPath
   onChangePath: (next: FolderPath) => void
@@ -38,53 +46,33 @@ interface Props {
   subjectFilter: string
   onSubjectFilterChange: (value: string) => void
   onOpenUpload: () => void
-  summarizeItems: (items: AcademicResource[]) => {
-    count: number
-    published: number
-    drafts: number
-    bytes: number
-  }
-  renderRow: (item: AcademicResource) => React.ReactNode
+  summarizeItems: (items: AcademicResource[]) => FolderSummary
+  renderRow: (item: AcademicResource) => ReactNode
 }
 
 function formatFileCount(count: number): string {
   return `${count} ${count === 1 ? 'file' : 'files'}`
 }
 
-export function ResourceFolderExplorer({
-  path,
-  onChangePath,
-  classFolders,
-  termFolders,
-  categoryFolders,
-  filesInCategory,
-  subjectOptions,
-  subjectFilter,
-  onSubjectFilterChange,
-  onOpenUpload,
+interface FolderGridProps {
+  buckets: FolderBucket[]
+  tone: 'primary' | 'accent' | 'muted'
+  onSelect: (id: number) => void
+  summarizeItems: (items: AcademicResource[]) => FolderSummary
+}
+
+const FolderGrid = memo(function FolderGrid({
+  buckets,
+  tone,
+  onSelect,
   summarizeItems,
-  renderRow,
-}: Props) {
-  const activeClass = classFolders.find((c) => c.id === path.classId)?.name ?? 'Class'
-  const activeTerm = termFolders.find((t) => t.id === path.termId)?.name ?? 'Term'
-  const activeCategory = categoryFolders.find((c) => c.id === path.categoryId)?.name ?? 'Folder'
+}: FolderGridProps) {
+  const Icon = tone === 'primary' ? GraduationCap : tone === 'accent' ? Folder : Layers
 
-  const goBack = () => {
-    onSubjectFilterChange('')
-    if (path.categoryId !== null) onChangePath({ ...path, categoryId: null })
-    else if (path.termId !== null) onChangePath({ ...path, termId: null })
-    else if (path.classId !== null) onChangePath({ classId: null, termId: null, categoryId: null })
-  }
-
-  const renderFolders = (
-    buckets: FolderBucket[],
-    tone: 'primary' | 'accent' | 'muted',
-    onSelect: (id: number) => void,
-  ) => (
+  return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       {buckets.map((bucket) => {
         const s = summarizeItems(bucket.items)
-        const Icon = tone === 'primary' ? GraduationCap : tone === 'accent' ? Folder : Layers
         return (
           <button
             key={bucket.id}
@@ -128,13 +116,87 @@ export function ResourceFolderExplorer({
                   {s.published} published
                 </span>
                 <span>·</span>
-                <span>{s.drafts} {s.drafts === 1 ? 'draft' : 'drafts'}</span>
+                <span>
+                  {s.drafts} {s.drafts === 1 ? 'draft' : 'drafts'}
+                </span>
               </div>
             </Card>
           </button>
         )
       })}
     </div>
+  )
+})
+
+export const ResourceFolderExplorer = memo(function ResourceFolderExplorer({
+  path,
+  onChangePath,
+  classFolders,
+  termFolders,
+  categoryFolders,
+  filesInCategory,
+  subjectOptions,
+  subjectFilter,
+  onSubjectFilterChange,
+  onOpenUpload,
+  summarizeItems,
+  renderRow,
+}: Props) {
+  const activeClass = useMemo(
+    () => classFolders.find((c) => c.id === path.classId)?.name ?? 'Class',
+    [classFolders, path.classId],
+  )
+  const activeTerm = useMemo(
+    () => termFolders.find((t) => t.id === path.termId)?.name ?? 'Term',
+    [termFolders, path.termId],
+  )
+  const activeCategory = useMemo(
+    () => categoryFolders.find((c) => c.id === path.categoryId)?.name ?? 'Folder',
+    [categoryFolders, path.termId, path.categoryId],
+  )
+
+  const jumpToRoot = useCallback(() => {
+    onSubjectFilterChange('')
+    onChangePath({ classId: null, termId: null, categoryId: null })
+  }, [onChangePath, onSubjectFilterChange])
+
+  const jumpToClass = useCallback(() => {
+    onSubjectFilterChange('')
+    onChangePath({ classId: path.classId, termId: null, categoryId: null })
+  }, [onChangePath, onSubjectFilterChange, path.classId])
+
+  const jumpToTerm = useCallback(() => {
+    onSubjectFilterChange('')
+    onChangePath({ classId: path.classId, termId: path.termId, categoryId: null })
+  }, [onChangePath, onSubjectFilterChange, path.classId, path.termId])
+
+  const goBack = useCallback(() => {
+    onSubjectFilterChange('')
+    if (path.categoryId !== null) {
+      onChangePath({ ...path, categoryId: null })
+    } else if (path.termId !== null) {
+      onChangePath({ ...path, termId: null })
+    } else if (path.classId !== null) {
+      onChangePath({ classId: null, termId: null, categoryId: null })
+    }
+  }, [onChangePath, onSubjectFilterChange, path])
+
+  const handleSelectClass = useCallback(
+    (classId: number) => onChangePath({ classId, termId: null, categoryId: null }),
+    [onChangePath],
+  )
+
+  const handleSelectTerm = useCallback(
+    (termId: number) => onChangePath({ ...path, termId, categoryId: null }),
+    [onChangePath, path],
+  )
+
+  const handleSelectCategory = useCallback(
+    (categoryId: number) => {
+      onSubjectFilterChange('')
+      onChangePath({ ...path, categoryId })
+    },
+    [onChangePath, onSubjectFilterChange, path],
   )
 
   return (
@@ -143,10 +205,7 @@ export function ResourceFolderExplorer({
         <nav aria-label="Folder breadcrumbs" className="flex flex-wrap items-center gap-1 text-sm">
           <button
             type="button"
-            onClick={() => {
-              onSubjectFilterChange('')
-              onChangePath({ classId: null, termId: null, categoryId: null })
-            }}
+            onClick={jumpToRoot}
             className="rounded-md px-2 py-1 font-medium hover:bg-muted"
           >
             Classes
@@ -156,10 +215,7 @@ export function ResourceFolderExplorer({
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
               <button
                 type="button"
-                onClick={() => {
-                  onSubjectFilterChange('')
-                  onChangePath({ ...path, termId: null, categoryId: null })
-                }}
+                onClick={jumpToClass}
                 className="rounded-md px-2 py-1 font-medium hover:bg-muted"
               >
                 {activeClass}
@@ -171,10 +227,7 @@ export function ResourceFolderExplorer({
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
               <button
                 type="button"
-                onClick={() => {
-                  onSubjectFilterChange('')
-                  onChangePath({ ...path, categoryId: null })
-                }}
+                onClick={jumpToTerm}
                 className="rounded-md px-2 py-1 font-medium hover:bg-muted"
               >
                 {activeTerm}
@@ -211,24 +264,31 @@ export function ResourceFolderExplorer({
             }
           />
         ) : (
-          renderFolders(classFolders, 'primary', (classId) =>
-            onChangePath({ classId, termId: null, categoryId: null }),
-          )
+          <FolderGrid
+            buckets={classFolders}
+            tone="primary"
+            onSelect={handleSelectClass}
+            summarizeItems={summarizeItems}
+          />
         ))}
 
-      {path.classId !== null &&
-        path.termId === null &&
-        renderFolders(termFolders, 'accent', (termId) =>
-          onChangePath({ ...path, termId, categoryId: null }),
-        )}
+      {path.classId !== null && path.termId === null && (
+        <FolderGrid
+          buckets={termFolders}
+          tone="accent"
+          onSelect={handleSelectTerm}
+          summarizeItems={summarizeItems}
+        />
+      )}
 
-      {path.classId !== null &&
-        path.termId !== null &&
-        path.categoryId === null &&
-        renderFolders(categoryFolders, 'muted', (categoryId) => {
-          onSubjectFilterChange('')
-          onChangePath({ ...path, categoryId })
-        })}
+      {path.classId !== null && path.termId !== null && path.categoryId === null && (
+        <FolderGrid
+          buckets={categoryFolders}
+          tone="muted"
+          onSelect={handleSelectCategory}
+          summarizeItems={summarizeItems}
+        />
+      )}
 
       {path.classId !== null && path.termId !== null && path.categoryId !== null && (
         <div className="space-y-3">
@@ -273,4 +333,4 @@ export function ResourceFolderExplorer({
       )}
     </div>
   )
-}
+})

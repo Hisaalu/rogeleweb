@@ -39,29 +39,21 @@ import {
 } from './components/resource-folder-explorer'
 import { useTeacherResourceActions } from './use-teacher-resource-actions'
 import {
-  apiUrl,
   fetchAcademicTerms,
+  fetchPublicClasses,
   fetchResourceCategories,
+  fetchSubjectsForClass,
   fetchTeacherPurchases,
   fetchTeacherResources,
   getResourcePreviewUrl,
   runSequentialDownloads,
   type AcademicResource,
   type AcademicTerm,
+  type ClassOption,
   type OrderStatus,
   type ResourceCategory,
+  type SubjectOption,
 } from '@/lib/resources.client'
-
-interface ClassOption {
-  id: number
-  name: string
-}
-
-interface SubjectOption {
-  id: number
-  name: string
-  class_id?: number
-}
 
 type StatusFilter = 'all' | 'published' | 'draft'
 
@@ -219,101 +211,94 @@ export function TeacherResourcesClient({
     setDeleteTargetId,
   })
 
-  const loadSubjectsForClass = useCallback(async (classId: number): Promise<SubjectOption[]> => {
-    if (!classId) return []
-    const res = await fetch(
-      apiUrl(`/api/v1/resources/subjects?class_id=${encodeURIComponent(String(classId))}`),
-      { cache: 'no-store' },
-    )
-    if (!res.ok) return []
-    const json = await res.json()
-    const list: SubjectOption[] = Array.isArray(json)
-      ? json
-      : Array.isArray(json?.data)
-        ? json.data
-        : []
-    const scoped = list.filter(
-      (s) => s.class_id === undefined || s.class_id === null || Number(s.class_id) === classId,
-    )
-    return scoped.length > 0 ? scoped : list
-  }, [])
+  useEffect(() => {
+    let active = true
 
-  const loadMeta = useCallback(async () => {
-    try {
-      const [classesRes, termsData, catsData] = await Promise.all([
-        fetch(apiUrl('/api/v1/config/classes'), { cache: 'no-store' }),
+    async function init() {
+      const metaPromise = Promise.allSettled([
+        fetchPublicClasses(),
         fetchAcademicTerms(false),
         fetchResourceCategories(false),
-      ])
-      if (classesRes.ok) {
-        const json = await classesRes.json()
-        const list: ClassOption[] = Array.isArray(json)
-          ? json
-          : Array.isArray(json?.data)
-            ? json.data
-            : []
-        setClasses(list)
-      }
-      setTerms(termsData)
-      setCategories(catsData)
-    } catch {
-      // non-blocking metadata load
-    }
-  }, [])
+      ]).then(([classRes, termRes, catRes]) => {
+        if (!active) return
+        if (classRes.status === 'fulfilled') setClasses(classRes.value)
+        if (termRes.status === 'fulfilled') setTerms(termRes.value)
+        if (catRes.status === 'fulfilled') setCategories(catRes.value)
+      })
 
-  const loadData = useCallback(
-    async (authToken: string) => {
-      if (!authToken) {
-        setResources([])
-        setPurchases([])
-        setLoading(false)
+      if (!token) {
+        await metaPromise
+        if (active) {
+          setResources([])
+          setPurchases([])
+          setLoading(false)
+        }
         return
       }
+
       setLoading(true)
       try {
         const [resPage, ordList] = await Promise.all([
-          fetchTeacherResources(authToken, { page: 1, perPage: 200 }),
-          fetchTeacherPurchases(authToken),
+          fetchTeacherResources(token, { page: 1, perPage: 200 }),
+          fetchTeacherPurchases(token),
         ])
+        if (!active) return
         setResources(resPage.data)
         setPurchases(ordList)
       } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : 'Failed to load resources',
-          'error',
-        )
+        if (active) {
+          showToast(
+            err instanceof Error ? err.message : 'Failed to load resources',
+            'error',
+          )
+        }
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
-    },
-    [showToast],
-  )
 
-  useEffect(() => {
-    loadMeta()
-    loadData(token)
-  }, [loadData, loadMeta, token])
+      await metaPromise
+    }
+
+    init()
+    return () => {
+      active = false
+    }
+  }, [showToast, token])
 
   const stats = useMemo(() => summarizeItems(resources), [resources])
   const hasActiveFilter = appliedQuery.trim().length > 0 || statusFilter !== 'all'
 
+  const searchableResources = useMemo(
+    () =>
+      resources.map((item) => ({
+        item,
+        haystack: [
+          item.title,
+          item.file_name,
+          item.category_name,
+          item.class_name,
+          item.term_name,
+          item.subject_name,
+        ]
+          .join(' ')
+          .toLowerCase(),
+      })),
+    [resources],
+  )
+
   const searchMatches = useMemo(() => {
     if (!hasActiveFilter) return []
     const q = appliedQuery.trim().toLowerCase()
-    return resources.filter((item) => {
-      if (statusFilter === 'published' && !item.is_published) return false
-      if (statusFilter === 'draft' && item.is_published) return false
-      if (!q) return true
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.file_name.toLowerCase().includes(q) ||
-        item.category_name.toLowerCase().includes(q) ||
-        item.class_name.toLowerCase().includes(q) ||
-        item.term_name.toLowerCase().includes(q) ||
-        item.subject_name.toLowerCase().includes(q)
-      )
-    })
-  }, [resources, appliedQuery, statusFilter, hasActiveFilter])
+    const matches: AcademicResource[] = []
+    for (const entry of searchableResources) {
+      const { item, haystack } = entry
+      if (statusFilter === 'published' && !item.is_published) continue
+      if (statusFilter === 'draft' && item.is_published) continue
+      if (q && !haystack.includes(q)) continue
+      matches.push(item)
+    }
+    return matches
+  }, [searchableResources, appliedQuery, statusFilter, hasActiveFilter])
 
   const termSortOrder = useMemo(
     () => new Map(terms.map((t) => [t.id, t.sort_order])),
@@ -411,25 +396,22 @@ export function TeacherResourcesClient({
       setConfirmDeleteReupload(false)
       setLoadingEditSubjects(true)
       try {
-        setEditSubjects(await loadSubjectsForClass(item.class_id))
+        setEditSubjects(await fetchSubjectsForClass(item.class_id))
       } finally {
         setLoadingEditSubjects(false)
       }
     },
-    [loadSubjectsForClass],
+    [],
   )
 
-  const handleEditClassChange = useCallback(
-    async (classId: number) => {
-      setLoadingEditSubjects(true)
-      try {
-        setEditSubjects(await loadSubjectsForClass(classId))
-      } finally {
-        setLoadingEditSubjects(false)
-      }
-    },
-    [loadSubjectsForClass],
-  )
+  const handleEditClassChange = useCallback(async (classId: number) => {
+    setLoadingEditSubjects(true)
+    try {
+      setEditSubjects(await fetchSubjectsForClass(classId))
+    } finally {
+      setLoadingEditSubjects(false)
+    }
+  }, [])
 
   const handleDownloadOrder = useCallback(async (ord: OrderStatus) => {
     setDownloadingRef(ord.order_ref)
