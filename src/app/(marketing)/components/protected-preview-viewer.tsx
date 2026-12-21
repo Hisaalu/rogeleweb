@@ -139,10 +139,7 @@ export function ProtectedPreviewViewer({
 
         const pdfjs = await import('pdfjs-dist')
         if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-            'pdfjs-dist/build/pdf.worker.min.mjs',
-            import.meta.url,
-          ).toString()
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
         }
 
         const data = new Uint8Array(await res.arrayBuffer())
