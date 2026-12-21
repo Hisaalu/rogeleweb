@@ -513,14 +513,70 @@ export async function setTeacherResourcePublished(
   return (await res.json()) as AcademicResource
 }
 
-export async function deleteTeacherResource(
-  resourceId: number,
-  bearerToken: string,
-): Promise<void> {
+export async function deleteTeacherResource(resourceId: number): Promise<void> {
   const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}`), {
     method: 'DELETE',
-    headers: authHeaders(bearerToken),
+    credentials: 'include',
   })
-  if (!res.ok) throw new Error(await parseError(res, 'Failed to delete resource'))
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(text || `Delete failed (${res.status})`)
+  }
   invalidateResourceCache('catalog:')
+}
+
+export interface UpsertResourceInput {
+  id?: number
+  title: string
+  description?: string
+  class_id: number
+  term_id: number
+  subject_id: number
+  category_id: number
+  price_ugx: number
+  published?: boolean
+  file?: File | null
+}
+
+export function getResourcePreviewPageUrl(id: number, page = 1): string {
+  const safePage = Math.max(1, Math.floor(page))
+  if (typeof window !== 'undefined') {
+    return `/api/resources/${encodeURIComponent(String(id))}/preview-page?page=${safePage}`
+  }
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')
+  return `${base}/api/v1/resources/${encodeURIComponent(String(id))}/preview-page?page=${safePage}`
+}
+
+export async function uploadTeacherResource(
+  input: UpsertResourceInput,
+): Promise<AcademicResource> {
+  const formData = new FormData()
+  formData.append('title', input.title.trim())
+  formData.append('description', (input.description ?? '').trim())
+  formData.append('class_id', String(input.class_id))
+  formData.append('term_id', String(input.term_id))
+  formData.append('subject_id', String(input.subject_id))
+  formData.append('category_id', String(input.category_id))
+  formData.append('price_ugx', String(input.price_ugx))
+  formData.append('published', String(input.published ?? true))
+  if (input.file) {
+    formData.append('file', input.file)
+  }
+
+  const isUpdate = typeof input.id === 'number'
+  const url = isUpdate
+    ? apiUrl(`/api/v1/teacher/resources/${input.id}`)
+    : apiUrl('/api/v1/teacher/resources')
+
+  const res = await fetch(url, {
+    method: isUpdate ? 'PATCH' : 'POST',
+    credentials: 'include',
+    body: formData,
+  })
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(text || `Upload failed (${res.status})`)
+  }
+  return (await res.json()) as AcademicResource
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   bulkUploadResources,
   deleteTeacherResource,
@@ -25,19 +25,6 @@ interface UseTeacherResourceActionsOptions {
   setDeleteTargetId: Dispatch<SetStateAction<number | null>>
 }
 
-function replaceResourceById(
-  prev: AcademicResource[],
-  updated: AcademicResource,
-): AcademicResource[] {
-  let changed = false
-  const next = prev.map((r) => {
-    if (r.id !== updated.id) return r
-    changed = true
-    return updated
-  })
-  return changed ? next : prev
-}
-
 export function useTeacherResourceActions({
   token,
   showToast,
@@ -55,54 +42,51 @@ export function useTeacherResourceActions({
   const [togglingId, setTogglingId] = useState<number | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const requireToken = useCallback((): boolean => {
+  function requireToken(): boolean {
     if (token) return true
     showToast('Authentication session missing. Please sign in again.', 'error')
     return false
-  }, [showToast, token])
+  }
 
-  const saveDetails = useCallback(
-    async (payload: {
-      title: string
-      description: string | null
-      categoryId: number
-      classId: number
-      termId: number
-      subjectId: number
-      isPublished: boolean
-    }) => {
-      if (!editingResource || !requireToken()) return
-      setSavingEdit(true)
-      try {
-        const updated = await updateTeacherResource(
-          editingResource.id,
-          {
-            title: payload.title.trim(),
-            description: payload.description,
-            category_id: payload.categoryId,
-            class_id: payload.classId,
-            term_id: payload.termId,
-            subject_id: payload.subjectId,
-            is_published: payload.isPublished,
-          },
-          token,
-        )
-        setResources((prev) => replaceResourceById(prev, updated))
-        setEditingResource(null)
-        showToast('Resource details saved', 'success')
-      } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : 'Could not update resource',
-          'error',
-        )
-      } finally {
-        setSavingEdit(false)
-      }
-    },
-    [editingResource, requireToken, setEditingResource, setResources, showToast, token],
-  )
+  async function saveDetails(payload: {
+    title: string
+    description: string | null
+    categoryId: number
+    classId: number
+    termId: number
+    subjectId: number
+    isPublished: boolean
+  }) {
+    if (!editingResource || !requireToken()) return
+    setSavingEdit(true)
+    try {
+      const updated = await updateTeacherResource(
+        editingResource.id,
+        {
+          title: payload.title.trim(),
+          description: payload.description,
+          category_id: payload.categoryId,
+          class_id: payload.classId,
+          term_id: payload.termId,
+          subject_id: payload.subjectId,
+          is_published: payload.isPublished,
+        },
+        token,
+      )
+      setResources((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+      setEditingResource(null)
+      showToast('Resource details saved', 'success')
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not update resource',
+        'error',
+      )
+    } finally {
+      setSavingEdit(false)
+    }
+  }
 
-  const replaceInPlace = useCallback(async () => {
+  async function replaceInPlace() {
     if (!editingResource || !replacementFile || !requireToken()) return
     setReplacingFile(true)
     try {
@@ -111,7 +95,7 @@ export function useTeacherResourceActions({
         replacementFile,
         token,
       )
-      setResources((prev) => replaceResourceById(prev, updated))
+      setResources((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
       setEditingResource(updated)
       setReplacementFile(null)
       setConfirmDeleteReupload(false)
@@ -124,36 +108,25 @@ export function useTeacherResourceActions({
     } finally {
       setReplacingFile(false)
     }
-  }, [
-    editingResource,
-    replacementFile,
-    requireToken,
-    setConfirmDeleteReupload,
-    setEditingResource,
-    setReplacementFile,
-    setResources,
-    showToast,
-    token,
-  ])
+  }
 
-  const deleteAndReupload = useCallback(async () => {
+  async function deleteAndReupload() {
     if (!editingResource || !replacementFile || !requireToken()) return
-    const target = editingResource
     setReplacingFile(true)
     try {
-      await deleteTeacherResource(target.id, token)
+      await deleteTeacherResource(editingResource.id)
       const [created] = await bulkUploadResources(
         [
           {
             file: replacementFile,
             meta: {
-              title: target.title,
-              description: target.description ?? undefined,
-              category_id: target.category_id,
-              class_id: target.class_id,
-              term_id: target.term_id,
-              subject_id: target.subject_id,
-              is_published: target.is_published,
+              title: editingResource.title,
+              description: editingResource.description ?? undefined,
+              category_id: editingResource.category_id,
+              class_id: editingResource.class_id,
+              term_id: editingResource.term_id,
+              subject_id: editingResource.subject_id,
+              is_published: editingResource.is_published,
             },
           },
         ],
@@ -161,7 +134,7 @@ export function useTeacherResourceActions({
       )
       setResources((prev) => [
         ...(created ? [created] : []),
-        ...prev.filter((r) => r.id !== target.id),
+        ...prev.filter((r) => r.id !== editingResource.id),
       ])
       setEditingResource(null)
       setReplacementFile(null)
@@ -175,52 +148,38 @@ export function useTeacherResourceActions({
     } finally {
       setReplacingFile(false)
     }
-  }, [
-    editingResource,
-    replacementFile,
-    requireToken,
-    setConfirmDeleteReupload,
-    setEditingResource,
-    setReplacementFile,
-    setResources,
-    showToast,
-    token,
-  ])
+  }
 
-  const togglePublish = useCallback(
-    async (item: AcademicResource) => {
-      if (!requireToken()) return
-      setTogglingId(item.id)
-      try {
-        const updated = await setTeacherResourcePublished(
-          item.id,
-          !item.is_published,
-          token,
-        )
-        setResources((prev) => replaceResourceById(prev, updated))
-        showToast(
-          updated.is_published ? 'Resource published' : 'Resource moved to draft',
-          'success',
-        )
-      } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : 'Could not update publish status',
-          'error',
-        )
-      } finally {
-        setTogglingId(null)
-      }
-    },
-    [requireToken, setResources, showToast, token],
-  )
+  async function togglePublish(item: AcademicResource) {
+    if (!requireToken()) return
+    setTogglingId(item.id)
+    try {
+      const updated = await setTeacherResourcePublished(
+        item.id,
+        !item.is_published,
+        token,
+      )
+      setResources((prev) => prev.map((r) => (r.id === item.id ? updated : r)))
+      showToast(
+        updated.is_published ? 'Resource published' : 'Resource moved to draft',
+        'success',
+      )
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not update publish status',
+        'error',
+      )
+    } finally {
+      setTogglingId(null)
+    }
+  }
 
-  const confirmDelete = useCallback(async () => {
+  async function confirmDelete() {
     if (deleteTargetId === null || !requireToken()) return
-    const targetId = deleteTargetId
     setDeleting(true)
     try {
-      await deleteTeacherResource(targetId, token)
-      setResources((prev) => prev.filter((r) => r.id !== targetId))
+      await deleteTeacherResource(deleteTargetId)
+      setResources((prev) => prev.filter((r) => r.id !== deleteTargetId))
       setDeleteTargetId(null)
       showToast('Resource deleted', 'success')
     } catch (err) {
@@ -231,7 +190,7 @@ export function useTeacherResourceActions({
     } finally {
       setDeleting(false)
     }
-  }, [deleteTargetId, requireToken, setDeleteTargetId, setResources, showToast, token])
+  }
 
   return {
     savingEdit,

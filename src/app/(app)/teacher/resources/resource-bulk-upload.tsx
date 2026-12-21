@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   Copy,
@@ -24,17 +24,25 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast-provider'
 import {
+  apiUrl,
   bulkUploadResources,
   fetchAcademicTerms,
-  fetchPublicClasses,
   fetchResourceCategories,
-  fetchSubjectsForClass,
   type AcademicResource,
   type AcademicTerm,
-  type ClassOption,
   type ResourceCategory,
-  type SubjectOption,
 } from '@/lib/resources.client'
+
+interface ClassOption {
+  id: number
+  name: string
+}
+
+interface SubjectOption {
+  id: number
+  name: string
+  class_id?: number
+}
 
 interface UploadRow {
   id: string
@@ -80,11 +88,18 @@ export function ResourceBulkUpload({
     let active = true
     async function loadMeta() {
       try {
-        const [classList, termsData, catsData] = await Promise.all([
-          fetchPublicClasses(),
+        const [classesRes, termsData, catsData] = await Promise.all([
+          fetch(apiUrl('/api/v1/config/classes'), { cache: 'no-store' }),
           fetchAcademicTerms(false),
           fetchResourceCategories(false),
         ])
+        if (!classesRes.ok) throw new Error('Failed to load classes')
+        const classesJson = await classesRes.json()
+        const classList: ClassOption[] = Array.isArray(classesJson)
+          ? classesJson
+          : Array.isArray(classesJson?.data)
+            ? classesJson.data
+            : []
         if (!active) return
         setClasses(classList)
         setTerms(termsData)
@@ -104,47 +119,60 @@ export function ResourceBulkUpload({
     }
   }, [showToast])
 
-  const handleFilesSelected = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const fileList = e.target.files
-      if (!fileList || fileList.length === 0) return
-
-      const defaultClassId = classes[0]?.id ?? 0
-      const defaultTermId = terms[0]?.id ?? 0
-      const defaultCategoryId = categories[0]?.id ?? 0
-      const defaultSubjects = defaultClassId
-        ? await fetchSubjectsForClass(defaultClassId)
+  async function loadSubjectsForClass(classId: number): Promise<SubjectOption[]> {
+    if (!classId) return []
+    const res = await fetch(
+      apiUrl(`/api/v1/resources/subjects?class_id=${encodeURIComponent(String(classId))}`),
+      { cache: 'no-store' },
+    )
+    if (!res.ok) return []
+    const json = await res.json()
+    const list: SubjectOption[] = Array.isArray(json)
+      ? json
+      : Array.isArray(json?.data)
+        ? json.data
         : []
-      const defaultSubjectId = defaultSubjects[0]?.id ?? 0
+    const scoped = list.filter(
+      (s) => s.class_id === undefined || s.class_id === null || Number(s.class_id) === classId,
+    )
+    return scoped.length > 0 ? scoped : list
+  }
 
-      const stamp = Date.now()
-      const incoming: UploadRow[] = Array.from(fileList).map((file, idx) => ({
-        id: `${stamp}-${idx}-${file.name}`,
-        file,
-        title: stripExtension(file.name) || file.name,
-        description: '',
-        categoryId: defaultCategoryId,
-        classId: defaultClassId,
-        termId: defaultTermId,
-        subjectId: defaultSubjectId,
-        isPublished: true,
-        subjects: defaultSubjects,
-        loadingSubjects: false,
-      }))
+  async function handleFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const fileList = e.target.files
+    if (!fileList || fileList.length === 0) return
 
-      setRows((prev) => [...prev, ...incoming])
-      e.target.value = ''
-    },
-    [categories, classes, terms],
-  )
+    const defaultClassId = classes[0]?.id ?? 0
+    const defaultTermId = terms[0]?.id ?? 0
+    const defaultCategoryId = categories[0]?.id ?? 0
+    const defaultSubjects = await loadSubjectsForClass(defaultClassId)
+    const defaultSubjectId = defaultSubjects[0]?.id ?? 0
 
-  const handleClassChange = useCallback(async (rowId: string, classId: number) => {
+    const incoming: UploadRow[] = Array.from(fileList).map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${file.name}`,
+      file,
+      title: stripExtension(file.name) || file.name,
+      description: '',
+      categoryId: defaultCategoryId,
+      classId: defaultClassId,
+      termId: defaultTermId,
+      subjectId: defaultSubjectId,
+      isPublished: true,
+      subjects: defaultSubjects,
+      loadingSubjects: false,
+    }))
+
+    setRows((prev) => [...prev, ...incoming])
+    e.target.value = ''
+  }
+
+  async function handleClassChange(rowId: string, classId: number) {
     setRows((prev) =>
       prev.map((r) =>
         r.id === rowId ? { ...r, classId, subjectId: 0, loadingSubjects: true } : r,
       ),
     )
-    const subs = classId ? await fetchSubjectsForClass(classId) : []
+    const subs = await loadSubjectsForClass(classId)
     setRows((prev) =>
       prev.map((r) =>
         r.id === rowId
@@ -152,13 +180,13 @@ export function ResourceBulkUpload({
           : r,
       ),
     )
-  }, [])
+  }
 
-  const handleApplyFirstToAll = useCallback(() => {
-    setRows((prev) => {
-      const first = prev[0]
-      if (!first) return prev
-      return prev.map((r, idx) =>
+  function handleApplyFirstToAll() {
+    const first = rows[0]
+    if (!first) return
+    setRows((prev) =>
+      prev.map((r, idx) =>
         idx === 0
           ? r
           : {
@@ -170,66 +198,63 @@ export function ResourceBulkUpload({
               subjects: first.subjects,
               isPublished: first.isPublished,
             },
-      )
-    })
+      ),
+    )
     showToast('Applied row 1 assignment to all files', 'success')
-  }, [showToast])
+  }
 
   const totalBytes = useMemo(
     () => rows.reduce((sum, r) => sum + r.file.size, 0),
     [rows],
   )
 
-  const updateRow = useCallback((rowId: string, patch: Partial<UploadRow>) => {
+  function updateRow(rowId: string, patch: Partial<UploadRow>) {
     setRows((prev) => prev.map((r) => (r.id === rowId ? { ...r, ...patch } : r)))
-  }, [])
+  }
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault()
-      if (rows.length === 0) return
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (rows.length === 0) return
 
-      for (const r of rows) {
-        if (!r.title.trim() || !r.categoryId || !r.classId || !r.termId || !r.subjectId) {
-          showToast(
-            `Complete category, class, term, subject, and title for "${r.file.name}".`,
-            'error',
-          )
-          return
-        }
-      }
-
-      setSubmitting(true)
-      try {
-        const created = await bulkUploadResources(
-          rows.map((r) => ({
-            file: r.file,
-            meta: {
-              title: r.title.trim(),
-              description: r.description.trim() || undefined,
-              category_id: r.categoryId,
-              class_id: r.classId,
-              term_id: r.termId,
-              subject_id: r.subjectId,
-              is_published: r.isPublished,
-            },
-          })),
-          bearerToken,
-        )
-        setRows([])
-        showToast(`Uploaded ${created.length} resource(s)`, 'success')
-        onUploaded(created)
-      } catch (err) {
+    for (const r of rows) {
+      if (!r.title.trim() || !r.categoryId || !r.classId || !r.termId || !r.subjectId) {
         showToast(
-          err instanceof Error ? err.message : 'Bulk upload failed',
+          `Complete category, class, term, subject, and title for "${r.file.name}".`,
           'error',
         )
-      } finally {
-        setSubmitting(false)
+        return
       }
-    },
-    [bearerToken, onUploaded, rows, showToast],
-  )
+    }
+
+    setSubmitting(true)
+    try {
+      const created = await bulkUploadResources(
+        rows.map((r) => ({
+          file: r.file,
+          meta: {
+            title: r.title.trim(),
+            description: r.description.trim() || undefined,
+            category_id: r.categoryId,
+            class_id: r.classId,
+            term_id: r.termId,
+            subject_id: r.subjectId,
+            is_published: r.isPublished,
+          },
+        })),
+        bearerToken,
+      )
+      setRows([])
+      showToast(`Uploaded ${created.length} resource(s)`, 'success')
+      onUploaded(created)
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Bulk upload failed',
+        'error',
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
