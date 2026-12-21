@@ -528,8 +528,10 @@ export function TeacherResourcesClient({
               setTab('manage')
               setSearchOpen((prev) => !prev)
             }}
-            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-transparent transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
-              tab === 'manage' && searchOpen ? 'text-brand-accent' : 'text-foreground'
+            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:hidden ${
+              tab === 'manage' && searchOpen
+                ? 'bg-brand-accent/15 text-brand-accent hover:bg-brand-accent/25'
+                : 'bg-muted/70 text-foreground hover:bg-muted'
             }`}
           >
             {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
