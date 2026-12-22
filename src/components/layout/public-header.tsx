@@ -69,7 +69,7 @@ export function PublicHeader() {
     { name: 'About', href: '/#about', icon: Info },
     { name: 'Pricing', href: '/#pricing', icon: Tags },
     { name: 'FAQs', href: '/#faqs', icon: HelpCircle },
-    { name: 'Resources', href: '/resources', icon: FolderOpen },
+    { name: 'Research', href: '/resources', icon: FolderOpen },
     { name: 'Contact', href: '/contact', icon: Mail },
   ]
 
