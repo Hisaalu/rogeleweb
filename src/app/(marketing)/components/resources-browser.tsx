@@ -898,7 +898,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Research Center</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Search for schemes of work, lesson notes, holiday packages, past papers &amp; other documents.
+              Search for all schemes of work, lesson notes, holiday packages &amp; past papers.
             </p>
           </div>
           <button
