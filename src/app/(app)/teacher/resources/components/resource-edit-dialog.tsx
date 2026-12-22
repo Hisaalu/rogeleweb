@@ -100,11 +100,15 @@ export function ResourceEditDialog({
   }, [resource, initialTab])
 
   useEffect(() => {
-    if (subjects.length === 0) return
+    if (loadingSubjects) return
+    if (subjects.length === 0) {
+      setSubjectId(0)
+      return
+    }
     if (!subjects.some((s) => s.id === subjectId)) {
       setSubjectId(subjects[0].id)
     }
-  }, [subjects, subjectId])
+  }, [subjects, subjectId, loadingSubjects])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -215,15 +219,21 @@ export function ResourceEditDialog({
                 <Label htmlFor="edit-subject">Subject</Label>
                 <Select
                   id="edit-subject"
-                  disabled={loadingSubjects || !classId}
+                  disabled={loadingSubjects || !classId || subjects.length === 0}
                   value={subjectId}
                   onChange={(e) => setSubjectId(Number(e.target.value))}
                 >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
+                  {subjects.length === 0 ? (
+                    <option value="">
+                      {loadingSubjects ? 'Loading...' : 'No subjects for class'}
                     </option>
-                  ))}
+                  ) : (
+                    subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))
+                  )}
                 </Select>
               </div>
             </div>

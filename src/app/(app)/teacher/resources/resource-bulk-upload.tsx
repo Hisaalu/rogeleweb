@@ -28,6 +28,7 @@ import {
   bulkUploadResources,
   fetchAcademicTerms,
   fetchResourceCategories,
+  fetchSubjectsForClass,
   type AcademicResource,
   type AcademicTerm,
   type ResourceCategory,
@@ -145,7 +146,9 @@ export function ResourceBulkUpload({
     const defaultClassId = classes[0]?.id ?? 0
     const defaultTermId = terms[0]?.id ?? 0
     const defaultCategoryId = categories[0]?.id ?? 0
-    const defaultSubjects = await loadSubjectsForClass(defaultClassId)
+    const defaultSubjects = defaultClassId
+      ? await fetchSubjectsForClass(defaultClassId)
+      : []
     const defaultSubjectId = defaultSubjects[0]?.id ?? 0
 
     const incoming: UploadRow[] = Array.from(fileList).map((file, idx) => ({
@@ -169,10 +172,12 @@ export function ResourceBulkUpload({
   async function handleClassChange(rowId: string, classId: number) {
     setRows((prev) =>
       prev.map((r) =>
-        r.id === rowId ? { ...r, classId, subjectId: 0, loadingSubjects: true } : r,
+        r.id === rowId
+          ? { ...r, classId, subjectId: 0, subjects: [], loadingSubjects: true }
+          : r,
       ),
     )
-    const subs = await loadSubjectsForClass(classId)
+    const subs = classId ? await fetchSubjectsForClass(classId) : []
     setRows((prev) =>
       prev.map((r) =>
         r.id === rowId
@@ -410,16 +415,18 @@ export function ResourceBulkUpload({
                     </Label>
                     <Select
                       id={`subject-${row.id}`}
-                      disabled={row.loadingSubjects || !row.classId}
+                      disabled={row.loadingSubjects || !row.classId || row.subjects.length === 0}
                       value={row.subjectId}
                       onChange={(e) => updateRow(row.id, { subjectId: Number(e.target.value) })}
                     >
                       <option value="">
                         {row.loadingSubjects
                           ? 'Loading...'
-                          : row.classId
-                            ? 'Select subject'
-                            : 'Select class first'}
+                          : !row.classId
+                            ? 'Select class first'
+                            : row.subjects.length === 0
+                              ? 'No subjects for class'
+                              : 'Select subject'}
                       </option>
                       {row.subjects.map((s) => (
                         <option key={s.id} value={s.id}>

@@ -235,10 +235,9 @@ export async function fetchSubjectsForClass(classId?: number): Promise<SubjectOp
   )
   const list = unwrapArray<SubjectOption>(json)
   if (!classId) return list
-  const scoped = list.filter(
-    (s) => s.class_id === undefined || s.class_id === null || Number(s.class_id) === classId,
+  return list.filter(
+    (s) => s.class_id !== undefined && s.class_id !== null && Number(s.class_id) === classId,
   )
-  return scoped.length > 0 ? scoped : list
 }
 
 export async function fetchAcademicTerms(activeOnly = true): Promise<AcademicTerm[]> {
