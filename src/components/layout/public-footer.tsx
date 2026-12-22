@@ -80,6 +80,7 @@ export function PublicFooter() {
               {[
                 { label: 'Home', href: '/' },
                 { label: 'About Us', href: '/#about' },
+                { label: 'Holiday Packages', href: '/resources' },
                 { label: 'Pricing', href: '/#pricing' },
                 { label: 'Contact', href: '/contact' },
               ].map((link) => (
@@ -97,6 +98,7 @@ export function PublicFooter() {
             <h4 className="mb-6 text-sm font-bold tracking-wider text-foreground">Resources</h4>
             <ul className="space-y-3">
               {[
+                { label: 'Schemes & lesson notes', href: '/resources' },
                 { label: 'Terms of Service', href: '/terms-of-service' },
                 { label: 'Privacy Policy', href: '/privacy-policy' },
                 { label: 'Login', href: '/login' },
