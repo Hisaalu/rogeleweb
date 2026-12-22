@@ -117,7 +117,7 @@ export default async function HomePage() {
       a: `${siteTitle} is fully responsive and optimized for all web browsers, smartphones, tablets, and computers.`,
     },
     {
-      q: 'Where can I find holiday packages, past papers, lesson notes and other documents?',
+      q: 'Where can I find holiday packages, past papers, lesson plans/notes and other documents?',
       a: (
         <>
           Find them on our {' '}

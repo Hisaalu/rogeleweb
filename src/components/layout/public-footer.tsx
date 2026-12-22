@@ -98,7 +98,7 @@ export function PublicFooter() {
             <h4 className="mb-6 text-sm font-bold tracking-wider text-foreground">Resources</h4>
             <ul className="space-y-3">
               {[
-                { label: 'Schemes & lesson notes', href: '/resources' },
+                { label: 'Schemes & lesson notes/plans', href: '/resources' },
                 { label: 'Terms of Service', href: '/terms-of-service' },
                 { label: 'Privacy Policy', href: '/privacy-policy' },
                 { label: 'Login', href: '/login' },
