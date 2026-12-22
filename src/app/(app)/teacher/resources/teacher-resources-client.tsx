@@ -487,7 +487,7 @@ export function TeacherResourcesClient({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setPreviewTarget(item)}>
             <Eye className="h-3.5 w-3.5" />
-            Preview
+            View
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => openEditModal(item, 'details')}>
             <Pencil className="h-3.5 w-3.5" />
@@ -564,7 +564,7 @@ export function TeacherResourcesClient({
           >
             <span className="relative inline-flex items-center gap-2 pb-1">
               <Folder className="h-3.5 w-3.5" />
-              <span>Classes</span>
+              <span>Home</span>
               {tab === 'manage' && !searchOpen && (
                 <span
                   aria-hidden="true"
@@ -614,7 +614,7 @@ export function TeacherResourcesClient({
           >
             <span className="relative inline-flex items-center gap-2 pb-1">
               <OrderCartCheckIcon className="h-3.5 w-3.5" />
-              <span>Orders ({purchases.length})</span>
+              <span>Orders-{purchases.length}</span>
               {tab === 'purchases' && (
                 <span
                   aria-hidden="true"
@@ -709,7 +709,7 @@ export function TeacherResourcesClient({
           <div className="grid grid-cols-2 gap-3">
             <Card>
               <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-                <FileText className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
+                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Files</p>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -847,39 +847,85 @@ export function TeacherResourcesClient({
         )}
       </div>
 
-      <Dialog open={previewTarget !== null} onOpenChange={(open) => !open && setPreviewTarget(null)}>
-        <DialogContent className="flex h-[84vh] max-w-4xl flex-col p-0">
-          <DialogHeader className="flex flex-row items-center justify-between gap-4 border-b border-border px-5 py-3.5">
-            <div className="min-w-0">
-              <DialogTitle className="truncate text-sm">{previewTarget?.title ?? 'Preview'}</DialogTitle>
+      <Dialog
+        open={previewTarget !== null}
+        onOpenChange={(open) => !open && setPreviewTarget(null)}
+      >
+        <DialogContent className="flex h-[88dvh] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[86vh]">
+          <DialogHeader className="flex flex-col gap-2.5 border-b border-border bg-muted/30 px-4 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:pr-14">
+            <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
               {previewTarget && (
-                <p className="truncate text-xs text-muted-foreground">
-                  {previewTarget.class_name} · {previewTarget.term_name} · {previewTarget.subject_name} · {formatFileSize(previewTarget.file_size_bytes)}
-                </p>
+                <span
+                  className="mt-0.5 shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-bold tracking-wide text-white sm:mt-0"
+                  style={{ backgroundColor: 'var(--brand-primary)' }}
+                >
+                  {getFileBadge(previewTarget.file_name, previewTarget.file_mime)}
+                </span>
               )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <DialogTitle className="truncate text-sm font-semibold">
+                    {previewTarget?.title ?? 'Preview'}
+                  </DialogTitle>
+                  {previewTarget && (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        previewTarget.is_published
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                      }`}
+                    >
+                      {previewTarget.is_published ? 'Published' : 'Draft'}
+                    </span>
+                  )}
+                </div>
+                {previewTarget && (
+                  <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
+                    {previewTarget.class_name} · {previewTarget.term_name} ·{' '}
+                    {previewTarget.subject_name} ·{' '}
+                    {formatFileSize(previewTarget.file_size_bytes)}
+                  </p>
+                )}
+              </div>
             </div>
+
             {previewTarget && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const target = previewTarget
-                  setPreviewTarget(null)
-                  openEditModal(target, 'details')
-                }}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Edit
-              </Button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <a
+                  href={getResourcePreviewUrl(previewTarget.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition hover:bg-muted sm:flex-initial"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Open tab</span>
+                </a>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="flex-1 sm:flex-initial"
+                  onClick={() => {
+                    const target = previewTarget
+                    setPreviewTarget(null)
+                    openEditModal(target, 'details')
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              </div>
             )}
           </DialogHeader>
+
           {previewTarget && (
-            <iframe
-              src={getResourcePreviewUrl(previewTarget.id)}
-              title={previewTarget.title}
-              className="h-full w-full flex-1 bg-background"
-            />
+            <div className="relative flex-1 bg-muted/20">
+              <iframe
+                src={getResourcePreviewUrl(previewTarget.id)}
+                title={previewTarget.title}
+                className="h-full w-full border-0 bg-background"
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>

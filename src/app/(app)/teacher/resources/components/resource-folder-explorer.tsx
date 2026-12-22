@@ -139,28 +139,32 @@ export function ResourceFolderExplorer({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label="Folder breadcrumbs" className="flex flex-wrap items-center gap-1 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <nav
+          aria-label="Folder breadcrumbs"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm"
+        >
           <button
             type="button"
             onClick={() => {
               onSubjectFilterChange('')
               onChangePath({ classId: null, termId: null, categoryId: null })
             }}
-            className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+            className="shrink-0 whitespace-nowrap rounded-md px-2 py-1 font-medium hover:bg-muted"
           >
             Classes
           </button>
           {path.classId !== null && (
             <>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               <button
                 type="button"
                 onClick={() => {
                   onSubjectFilterChange('')
                   onChangePath({ ...path, termId: null, categoryId: null })
                 }}
-                className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+                className="min-w-0 truncate rounded-md px-2 py-1 font-medium hover:bg-muted"
+                title={activeClass}
               >
                 {activeClass}
               </button>
@@ -168,14 +172,15 @@ export function ResourceFolderExplorer({
           )}
           {path.termId !== null && (
             <>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               <button
                 type="button"
                 onClick={() => {
                   onSubjectFilterChange('')
                   onChangePath({ ...path, categoryId: null })
                 }}
-                className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+                className="min-w-0 truncate rounded-md px-2 py-1 font-medium hover:bg-muted"
+                title={activeTerm}
               >
                 {activeTerm}
               </button>
@@ -183,14 +188,25 @@ export function ResourceFolderExplorer({
           )}
           {path.categoryId !== null && (
             <>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              <span className="rounded-md bg-muted px-2 py-1 font-semibold">{activeCategory}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span
+                className="min-w-0 truncate rounded-md bg-muted px-2 py-1 font-semibold"
+                title={activeCategory}
+              >
+                {activeCategory}
+              </span>
             </>
           )}
         </nav>
 
         {path.classId !== null && (
-          <Button type="button" size="sm" variant="outline" onClick={goBack}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={goBack}
+            className="shrink-0 whitespace-nowrap"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </Button>
