@@ -322,6 +322,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   const isDownloadingAllRef = useRef(false)
   const processedPaidOrderRef = useRef<string | null>(null)
   const lastCartToastRef = useRef<{ key: string; at: number }>({ key: '', at: 0 })
+  const handledSharedResourceRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -382,6 +383,37 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
       active = false
     }
   }, [showToast])
+
+  useEffect(() => {
+    if (loadingBrowse || handledSharedResourceRef.current) return
+    if (typeof window === 'undefined') return
+
+    const params = new URLSearchParams(window.location.search)
+    const rawId = params.get('resource')
+    if (!rawId) return
+
+    handledSharedResourceRef.current = true
+    const targetId = Number(rawId)
+    if (!Number.isInteger(targetId) || targetId <= 0) return
+
+    const match = resources.find((item) => item.id === targetId)
+    if (!match) {
+      showToast('Shared resource could not be found!', 'error')
+      return
+    }
+
+    setTab('browse')
+    setSearchOpen(false)
+    setDraftQuery('')
+    setAppliedQuery('')
+    setSubjectFilter('')
+    setPath({
+      classId: match.class_id,
+      termId: match.term_id,
+      categoryId: match.category_id,
+    })
+    setPreviewTarget(match)
+  }, [loadingBrowse, resources, showToast])
 
   const triggerSequentialDownloads = useCallback(async (paidOrder: OrderStatus) => {
     if (isDownloadingAllRef.current || paidOrder.items.length === 0) return
@@ -1340,7 +1372,18 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
       <Dialog
         open={previewTarget !== null}
-        onOpenChange={(open) => !open && setPreviewTarget(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewTarget(null)
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href)
+              if (url.searchParams.has('resource')) {
+                url.searchParams.delete('resource')
+                window.history.replaceState(window.history.state, '', url.toString())
+              }
+            }
+          }
+        }}
       >
         <DialogContent className="flex h-[82vh] max-w-4xl flex-col p-0">
           <DialogHeader className="border-b border-border px-5 py-3.5">
