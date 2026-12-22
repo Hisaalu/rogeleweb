@@ -652,9 +652,9 @@ export function TeacherResourcesClient({
                   type="text"
                   value={draftQuery}
                   onChange={(e) => setDraftQuery(e.target.value)}
-                  placeholder="Search resources by title, subject, class, or file..."
+                  placeholder="Search by title, subject, class, or file..."
                   className="pl-8 pr-8"
-                  aria-label="Search resources"
+                  aria-label="Search"
                   autoFocus
                 />
                 {draftQuery && (
