@@ -398,7 +398,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
     const match = resources.find((item) => item.id === targetId)
     if (!match) {
-      showToast('Shared resource could not be found!', 'error')
+      showToast('Search for the shared file!', 'error')
       return
     }
 
