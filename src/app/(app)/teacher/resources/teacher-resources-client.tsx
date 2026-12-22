@@ -709,7 +709,7 @@ export function TeacherResourcesClient({
           <div className="grid grid-cols-2 gap-3">
             <Card>
               <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <FileText className="h-4 w-4 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Files</p>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -730,7 +730,7 @@ export function TeacherResourcesClient({
 
             <Card>
               <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-                <HardDrive className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <HardDrive className="h-4 w-4 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Storage Used</p>
                   <p className="truncate text-base font-bold text-foreground sm:text-lg">
