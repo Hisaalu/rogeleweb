@@ -5,6 +5,8 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (
+    pathname === '/sitemap.xml' ||
+    pathname === '/robots.txt' ||
     pathname === '/pdf.worker.min.mjs' ||
     pathname.startsWith('/pdf.worker')
   ) {
@@ -45,6 +47,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|pdf\\.worker.*\\.m?js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|pdf\\.worker.*\\.m?js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }
