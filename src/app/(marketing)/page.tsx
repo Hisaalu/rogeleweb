@@ -122,7 +122,7 @@ export default async function HomePage() {
         <>
           Find them on our {' '}
           <Link href="/resources" className="font-semibold hover:underline" style={{ color: 'var(--brand-primary)' }}>
-            research and resource center
+            research center
           </Link>{' '}
           page by searching for anything you need and download them for a small fee.
         </>
