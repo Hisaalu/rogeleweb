@@ -898,7 +898,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Research Center</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Search for schemes, notes &amp; others.
+              Search for schemes of work, lesson notes, holiday packages, past papers &amp; other documents.
             </p>
           </div>
           <button
@@ -941,7 +941,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
           >
             <span className="relative inline-flex items-center gap-2 pb-1">
               <Folder className="h-3.5 w-3.5" />
-              <span>Classes</span>
+              <span>Home</span>
               {tab === 'browse' && !searchOpen && (
                 <span
                   aria-hidden="true"
@@ -1036,7 +1036,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
         <div className="grid grid-cols-2 gap-3">
           <Card>
             <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-              <FileText className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
+              <FileText className="h-4 w-4 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Files</p>
                 <p className="text-base font-bold text-foreground sm:text-lg">{resources.length}</p>
@@ -1046,7 +1046,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
           <Card>
             <CardContent className="flex items-center gap-3 px-3.5 py-3 sm:px-6 sm:py-3.5">
-              <Layers className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+              <Layers className="h-4 w-4 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Selected Total</p>
                 <p className="truncate text-base font-bold text-foreground sm:text-lg">
@@ -1088,28 +1088,32 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
             )
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <nav aria-label="Folder breadcrumbs" className="flex flex-wrap items-center gap-1 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <nav
+                  aria-label="Folder breadcrumbs"
+                  className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-sm"
+                >
                   <button
                     type="button"
                     onClick={() => {
                       setSubjectFilter('')
                       setPath({ classId: null, termId: null, categoryId: null })
                     }}
-                    className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+                    className="shrink-0 whitespace-nowrap rounded-md px-2 py-1 font-medium hover:bg-muted"
                   >
                     Classes
                   </button>
                   {path.classId !== null && (
                     <>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <button
                         type="button"
                         onClick={() => {
                           setSubjectFilter('')
                           setPath({ ...path, termId: null, categoryId: null })
                         }}
-                        className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+                        className="min-w-0 truncate rounded-md px-2 py-1 font-medium hover:bg-muted"
+                        title={activeClass}
                       >
                         {activeClass}
                       </button>
@@ -1117,14 +1121,15 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                   )}
                   {path.termId !== null && (
                     <>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <button
                         type="button"
                         onClick={() => {
                           setSubjectFilter('')
                           setPath({ ...path, categoryId: null })
                         }}
-                        className="rounded-md px-2 py-1 font-medium hover:bg-muted"
+                        className="min-w-0 truncate rounded-md px-2 py-1 font-medium hover:bg-muted"
+                        title={activeTerm}
                       >
                         {activeTerm}
                       </button>
@@ -1132,8 +1137,11 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                   )}
                   {path.categoryId !== null && (
                     <>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                      <span className="rounded-md bg-muted px-2 py-1 font-semibold">
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span
+                        className="min-w-0 truncate rounded-md bg-muted px-2 py-1 font-semibold"
+                        title={activeCategory}
+                      >
                         {activeCategory}
                       </span>
                     </>
@@ -1141,7 +1149,13 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                 </nav>
 
                 {path.classId !== null && (
-                  <Button type="button" size="sm" variant="outline" onClick={goBack}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={goBack}
+                    className="shrink-0 whitespace-nowrap"
+                  >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     Back
                   </Button>
@@ -1223,7 +1237,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
             <EmptyState
               icon={CartCheckIcon as unknown as LucideIcon}
               title="No resources selected"
-              description="Select any and pay using MTN or Airtel."
+              description="Select resources from the catalog and pay using MTN MoMo or Airtel Money."
               action={
                 <Button type="button" variant="primary" onClick={() => setTab('browse')}>
                   Browse Classes
@@ -1372,7 +1386,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="checkout-phone">Phone</Label>
+                <Label htmlFor="checkout-phone">Phone *</Label>
                 <Input
                   id="checkout-phone"
                   required
@@ -1384,7 +1398,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="checkout-name">Name</Label>
+                  <Label htmlFor="checkout-name">Name (optional)</Label>
                   <Input
                     id="checkout-name"
                     type="text"
@@ -1393,7 +1407,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="checkout-email">Email</Label>
+                  <Label htmlFor="checkout-email">Email (optional)</Label>
                   <Input
                     id="checkout-email"
                     type="email"
