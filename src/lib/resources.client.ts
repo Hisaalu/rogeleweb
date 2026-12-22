@@ -512,14 +512,17 @@ export async function setTeacherResourcePublished(
   return (await res.json()) as AcademicResource
 }
 
-export async function deleteTeacherResource(resourceId: number): Promise<void> {
+export async function deleteTeacherResource(
+  resourceId: number,
+  bearerToken?: string,
+): Promise<void> {
   const res = await fetch(apiUrl(`/api/v1/teacher/resources/${resourceId}`), {
     method: 'DELETE',
+    headers: authHeaders(bearerToken ?? ''),
     credentials: 'include',
   })
   if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(text || `Delete failed (${res.status})`)
+    throw new Error(await parseError(res, 'Delete failed'))
   }
   invalidateResourceCache('catalog:')
 }
