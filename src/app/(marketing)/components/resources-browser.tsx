@@ -1237,7 +1237,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
             <EmptyState
               icon={CartCheckIcon as unknown as LucideIcon}
               title="No resources selected"
-              description="Select resources from the catalog and pay using MTN MoMo or Airtel Money."
+              description="Select or search from your classes."
               action={
                 <Button type="button" variant="primary" onClick={() => setTab('browse')}>
                   Browse Classes
