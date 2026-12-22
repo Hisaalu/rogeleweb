@@ -114,7 +114,7 @@ export function useTeacherResourceActions({
     if (!editingResource || !replacementFile || !requireToken()) return
     setReplacingFile(true)
     try {
-      await deleteTeacherResource(editingResource.id)
+      await deleteTeacherResource(editingResource.id, token)
       const [created] = await bulkUploadResources(
         [
           {
@@ -178,7 +178,7 @@ export function useTeacherResourceActions({
     if (deleteTargetId === null || !requireToken()) return
     setDeleting(true)
     try {
-      await deleteTeacherResource(deleteTargetId)
+      await deleteTeacherResource(deleteTargetId, token)
       setResources((prev) => prev.filter((r) => r.id !== deleteTargetId))
       setDeleteTargetId(null)
       showToast('Resource deleted', 'success')
