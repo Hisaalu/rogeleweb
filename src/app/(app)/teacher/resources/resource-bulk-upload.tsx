@@ -94,7 +94,7 @@ export function ResourceBulkUpload({
           fetchAcademicTerms(false),
           fetchResourceCategories(false),
         ])
-        if (!classesRes.ok) throw new Error('Failed to load classes')
+        if (!classesRes.ok) throw new Error('Failed to load classes!')
         const classesJson = await classesRes.json()
         const classList: ClassOption[] = Array.isArray(classesJson)
           ? classesJson
@@ -108,7 +108,7 @@ export function ResourceBulkUpload({
       } catch (err) {
         if (active) {
           showToast(
-            err instanceof Error ? err.message : 'Failed to load form options',
+            err instanceof Error ? err.message : 'Failed to load form options!',
             'error',
           )
         }
@@ -205,7 +205,7 @@ export function ResourceBulkUpload({
             },
       ),
     )
-    showToast('Applied row 1 assignment to all files', 'success')
+    showToast('Applied row 1 assignment to all files!', 'success')
   }
 
   const totalBytes = useMemo(
@@ -224,7 +224,7 @@ export function ResourceBulkUpload({
     for (const r of rows) {
       if (!r.title.trim() || !r.categoryId || !r.classId || !r.termId || !r.subjectId) {
         showToast(
-          `Complete category, class, term, subject, and title for "${r.file.name}".`,
+          `Complete category, class, term, subject, and title for "${r.file.name}"!`,
           'error',
         )
         return
@@ -249,11 +249,11 @@ export function ResourceBulkUpload({
         bearerToken,
       )
       setRows([])
-      showToast(`Uploaded ${created.length} resource(s)`, 'success')
+      showToast(`Uploaded ${created.length} resource(s)!`, 'success')
       onUploaded(created)
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Bulk upload failed',
+        err instanceof Error ? err.message : 'Bulk upload failed!',
         'error',
       )
     } finally {

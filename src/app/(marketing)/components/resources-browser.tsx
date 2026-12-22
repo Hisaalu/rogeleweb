@@ -366,7 +366,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
       } catch (err) {
         if (active) {
           showToast(
-            err instanceof Error ? err.message : 'Unable to load resources',
+            err instanceof Error ? err.message : 'Unable to load resources!',
             'error',
           )
         }
@@ -497,7 +497,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
   const toggleSelect = useCallback(
     (id: number) => {
       const exists = selectedSet.has(id)
-      const message = exists ? 'Removed from cart' : 'Added to cart'
+      const message = exists ? 'Removed from cart!' : 'Added to cart!'
       const toastKey = `${id}:${message}`
       const now = Date.now()
 
@@ -534,13 +534,13 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
         }
         if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText && shareUrl) {
           await navigator.clipboard.writeText(shareUrl)
-          showToast('Link copied to clipboard', 'success')
+          showToast('Link copied to clipboard!', 'success')
           return
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return
       }
-      showToast('Unable to share resource link', 'error')
+      showToast('Unable to share resource link!', 'error')
     },
     [showToast],
   )
@@ -730,7 +730,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
         await triggerSequentialDownloads(created)
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Checkout failed', 'error')
+      showToast(err instanceof Error ? err.message : 'Checkout failed!', 'error')
     } finally {
       setSubmittingOrder(false)
     }
@@ -749,7 +749,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
         await triggerSequentialDownloads(retried)
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Retry failed', 'error')
+      showToast(err instanceof Error ? err.message : 'Retry failed!', 'error')
     } finally {
       setSubmittingOrder(false)
     }

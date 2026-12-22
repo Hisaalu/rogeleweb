@@ -281,7 +281,7 @@ export function TeacherResourcesClient({
         setPurchases(ordList)
       } catch (err) {
         showToast(
-          err instanceof Error ? err.message : 'Failed to load resources',
+          err instanceof Error ? err.message : 'Failed to load resources!',
           'error',
         )
       } finally {
