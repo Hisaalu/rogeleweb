@@ -1215,7 +1215,7 @@ export function ResourcesBrowser({ currency }: { currency: string }) {
                     <EmptyState
                       icon={FolderOpen}
                       title={`No files in ${activeCategory}`}
-                      description="Try another subject or go back a folder."
+                      description="Try another subject or search for it"
                     />
                   ) : (
                     <Card className="overflow-hidden">
