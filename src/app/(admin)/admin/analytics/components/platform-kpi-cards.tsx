@@ -20,17 +20,12 @@ export function PlatformKpiCards({
   overview: AdminOverview | null
   data: AnalyticsData
 }) {
-  const totalUsers = overview?.total_users ?? 0
-  const byRole = overview?.users_by_role ?? {}
-  const learners = (byRole.learner ?? 0) + (byRole.external ?? 0)
-  const teachers = byRole.teacher ?? 0
-  const admins = byRole.admin ?? 0
-  const newUsers = overview?.new_users_last_30_days ?? 0
+  const periodSignups = data.enrollment?.total ?? 0
+  const periodRevenue = data.revenue?.total ?? 0
+  const periodPayments = data.revenue?.total_count ?? 0
 
   const activeSubs = overview?.active_subscriptions ?? 0
   const activeTrials = overview?.active_trials ?? 0
-  const revenueRange = data.revenue?.total ?? 0
-  const paymentCount = data.revenue?.total_count ?? overview?.total_payments ?? 0
 
   const atRisk = data.atRisk?.summary.at_risk ?? 0
   const watch = data.atRisk?.summary.watch ?? 0
@@ -39,25 +34,25 @@ export function PlatformKpiCards({
   const tiles = [
     {
       icon: Users,
-      label: 'Users',
-      value: String(totalUsers),
-      hint: `${learners} learners · ${teachers} teachers · ${admins} admins (+${newUsers} 30d)`,
+      label: 'New users (period)',
+      value: String(periodSignups),
+      hint: `${data.enrollment?.points.length ?? 0} intervals`,
       href: '/admin/users',
       tone: 'bg-brand-primary/10 text-brand-primary',
     },
     {
       icon: DollarSign,
-      label: 'Revenue (range)',
-      value: currencyFormatter.format(revenueRange),
-      hint: `${paymentCount} completed payment${paymentCount === 1 ? '' : 's'}`,
+      label: 'Revenue (period)',
+      value: currencyFormatter.format(periodRevenue),
+      hint: `${periodPayments} payment${periodPayments === 1 ? '' : 's'}`,
       href: '/admin/payments',
       tone: 'bg-success-bg text-success-fg',
     },
     {
       icon: CreditCard,
-      label: 'Subscriptions',
+      label: 'Active subscriptions',
       value: String(activeSubs),
-      hint: `${activeTrials} active trial${activeTrials === 1 ? '' : 's'}`,
+      hint: `${activeTrials} trial${activeTrials === 1 ? '' : 's'} (snapshot)`,
       href: '/admin/subscriptions',
       tone: 'bg-brand-accent/10 text-brand-accent',
     },
@@ -65,7 +60,7 @@ export function PlatformKpiCards({
       icon: AlertTriangle,
       label: 'Risk flags',
       value: String(atRisk + watch),
-      hint: `${atRisk} at risk · ${watch} watch · ${healthy} healthy`,
+      hint: `${atRisk} risk · ${watch} watch · ${healthy} ok`,
       href: '/admin/analytics?tab=risk',
       tone: atRisk > 0 ? 'bg-danger-bg text-danger-fg' : 'bg-success-bg text-success-fg',
     },
