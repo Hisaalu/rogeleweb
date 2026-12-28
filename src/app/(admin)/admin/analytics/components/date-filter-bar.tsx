@@ -65,65 +65,74 @@ export function DateFilterBar({ busy }: { busy: boolean }) {
   const isLoading = busy || pending
 
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Calendar size={12} /> From
-          </label>
-          <Input
-            type="date"
-            value={fromInput}
-            max={toInput || undefined}
-            onChange={(e) => setFromInput(e.target.value)}
-            onBlur={() => {
-              if (fromInput && toInput && fromInput !== currentFrom) {
-                navigate(fromInput, toInput)
-              }
-            }}
-          />
+    <Card className="p-3.5 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-end sm:gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Calendar size={12} className="shrink-0" /> From
+            </label>
+            <Input
+              type="date"
+              value={fromInput}
+              max={toInput || undefined}
+              onChange={(e) => setFromInput(e.target.value)}
+              onBlur={() => {
+                if (fromInput && toInput && fromInput !== currentFrom) {
+                  navigate(fromInput, toInput)
+                }
+              }}
+              className="w-full min-w-0 text-xs sm:w-auto sm:text-sm"
+            />
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Calendar size={12} className="shrink-0" /> To
+            </label>
+            <Input
+              type="date"
+              value={toInput}
+              min={fromInput || undefined}
+              onChange={(e) => setToInput(e.target.value)}
+              onBlur={() => {
+                if (fromInput && toInput && toInput !== currentTo) {
+                  navigate(fromInput, toInput)
+                }
+              }}
+              className="w-full min-w-0 text-xs sm:w-auto sm:text-sm"
+            />
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Calendar size={12} /> To
-          </label>
-          <Input
-            type="date"
-            value={toInput}
-            min={fromInput || undefined}
-            onChange={(e) => setToInput(e.target.value)}
-            onBlur={() => {
-              if (fromInput && toInput && toInput !== currentTo) {
-                navigate(fromInput, toInput)
-              }
-            }}
-          />
+
+        <div className="flex items-center justify-between gap-2 sm:ml-auto sm:justify-end">
+          <div className="flex flex-wrap gap-1">
+            {QUICK_RANGES.map((r) => {
+              const isActive = activeDays === r.days
+              return (
+                <button
+                  key={r.label}
+                  type="button"
+                  onClick={() => {
+                    const { from, to } = rangeFor(r.days)
+                    navigate(from, to)
+                  }}
+                  className={cn(
+                    'rounded-sm border px-2.5 py-1.5 text-xs font-medium transition sm:px-3',
+                    isActive
+                      ? 'border-brand-accent bg-brand-accent/10 text-brand-accent'
+                      : 'border-border bg-card text-foreground hover:border-brand-accent',
+                  )}
+                  aria-pressed={isActive}
+                >
+                  {r.label}
+                </button>
+              )
+            })}
+          </div>
+          {isLoading && (
+            <Loader2 size={16} className="shrink-0 animate-spin text-muted-foreground" />
+          )}
         </div>
-        <div className="ml-auto flex flex-wrap gap-1">
-          {QUICK_RANGES.map((r) => {
-            const isActive = activeDays === r.days
-            return (
-              <button
-                key={r.label}
-                type="button"
-                onClick={() => {
-                  const { from, to } = rangeFor(r.days)
-                  navigate(from, to)
-                }}
-                className={cn(
-                  'rounded-sm border px-3 py-1.5 text-xs font-medium transition',
-                  isActive
-                    ? 'border-brand-accent bg-brand-accent/10 text-brand-accent'
-                    : 'border-border bg-card text-foreground hover:border-brand-accent',
-                )}
-                aria-pressed={isActive}
-              >
-                {r.label}
-              </button>
-            )
-          })}
-        </div>
-        {isLoading && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
       </div>
     </Card>
   )
