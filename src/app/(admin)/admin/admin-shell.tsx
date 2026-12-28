@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'nextjs-toploader/app'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Menu } from 'lucide-react'
 import { AdminSidebar } from '@/components/layout/admin-sidebar'
 import { AdminHeader } from '@/components/layout/admin-header'
 import {
@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils'
 import type { SessionUser } from '@/lib/auth'
 
 const COLLAPSE_KEY = 'rogele.admin.sidebar.collapsed'
-const noop = () => {}
 
 function AdminShellInner({
   user,
@@ -26,6 +25,7 @@ function AdminShellInner({
 }) {
   const router = useRouter()
   const { header } = usePageHeader()
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [hydrated, setHydrated] = useState(false)
 
@@ -67,18 +67,29 @@ function AdminShellInner({
     <div className="min-h-screen bg-muted/30">
       <AdminSidebar
         collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
         onToggleCollapsed={toggleCollapsed}
       />
 
       <div
         className={cn(
-          'pl-16 transition-[padding] duration-200',
+          'transition-[padding] duration-200',
           collapsed ? 'lg:pl-20' : 'lg:pl-72',
         )}
       >
         {header ? (
           <header className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-background/80 px-3 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 sm:px-5 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-foreground transition hover:bg-muted lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu size={22} />
+              </button>
+
               {!header.hideBack && (
                 <button
                   type="button"
@@ -103,7 +114,7 @@ function AdminShellInner({
         ) : (
           <AdminHeader
             user={user}
-            onMenuClick={noop}
+            onMenuClick={() => setMobileOpen(true)}
             contextChip={contextChip}
           />
         )}
