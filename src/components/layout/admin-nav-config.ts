@@ -6,6 +6,7 @@ import {
   ClipboardList,
   CreditCard,
   DollarSign,
+  FolderOpen,
   GraduationCap,
   Mail,
   Settings,
@@ -34,6 +35,13 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       { label: 'Dashboard', href: '/admin', icon: BarChart3 },
       { label: 'Activity Logs', href: '/admin/activity', icon: Activity },
       { label: 'Analytics', href: '/admin/analytics', icon: ClipboardList },
+    ],
+  },
+  {
+    id: 'academia',
+    label: 'Academia',
+    items: [
+      { label: 'Resources', href: '/admin/resources', icon: FolderOpen },
     ],
   },
   {

@@ -582,3 +582,157 @@ export async function uploadTeacherResource(
   }
   return (await res.json()) as AcademicResource
 }
+
+export interface CreateCategoryPayload {
+  slug: string
+  name: string
+  price_ugx: number
+  sort_order: number
+  is_active?: boolean
+}
+
+export interface UpdateCategoryPayload {
+  slug?: string
+  name?: string
+  price_ugx?: number
+  sort_order?: number
+  is_active?: boolean
+}
+
+export interface CreateTermPayload {
+  name: string
+  sort_order: number
+  is_active?: boolean
+}
+
+export interface UpdateTermPayload {
+  name?: string
+  sort_order?: number
+  is_active?: boolean
+}
+
+export async function fetchAllResourceCategories(): Promise<ResourceCategory[]> {
+  const res = await fetch(apiUrl('/api/v1/resources/categories?all=true'), {
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to load categories'))
+  return unwrapArray<ResourceCategory>(await res.json())
+}
+
+export async function fetchAllAcademicTerms(): Promise<AcademicTerm[]> {
+  const res = await fetch(apiUrl('/api/v1/resources/terms?all=true'), {
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to load terms'))
+  return unwrapArray<AcademicTerm>(await res.json())
+}
+
+export async function createResourceCategory(
+  payload: CreateCategoryPayload,
+  bearerToken: string,
+): Promise<ResourceCategory> {
+  const res = await fetch(apiUrl('/api/v1/admin/resources/categories'), {
+    method: 'POST',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to create category'))
+  invalidateResourceCache('meta:categories:')
+  invalidateResourceCache('catalog:')
+  return (await res.json()) as ResourceCategory
+}
+
+export async function updateResourceCategory(
+  id: number,
+  payload: UpdateCategoryPayload,
+  bearerToken: string,
+): Promise<ResourceCategory> {
+  const res = await fetch(apiUrl(`/api/v1/admin/resources/categories/${id}`), {
+    method: 'PATCH',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to update category'))
+  invalidateResourceCache('meta:categories:')
+  invalidateResourceCache('catalog:')
+  return (await res.json()) as ResourceCategory
+}
+
+export async function createAcademicTerm(
+  payload: CreateTermPayload,
+  bearerToken: string,
+): Promise<AcademicTerm> {
+  const res = await fetch(apiUrl('/api/v1/admin/resources/terms'), {
+    method: 'POST',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to create term'))
+  invalidateResourceCache('meta:terms:')
+  invalidateResourceCache('catalog:')
+  return (await res.json()) as AcademicTerm
+}
+
+export async function updateAcademicTerm(
+  id: number,
+  payload: UpdateTermPayload,
+  bearerToken: string,
+): Promise<AcademicTerm> {
+  const res = await fetch(apiUrl(`/api/v1/admin/resources/terms/${id}`), {
+    method: 'PATCH',
+    headers: authHeaders(bearerToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to update term'))
+  invalidateResourceCache('meta:terms:')
+  invalidateResourceCache('catalog:')
+  return (await res.json()) as AcademicTerm
+}
+
+export async function fetchAdminResources(
+  bearerToken: string,
+  params?: { page?: number; perPage?: number; q?: string },
+): Promise<PaginatedResourcesResponse> {
+  const qs = new URLSearchParams()
+  if (params?.page) qs.set('page', String(params.page))
+  if (params?.perPage) qs.set('per_page', String(params.perPage))
+  if (params?.q?.trim()) qs.set('q', params.q.trim())
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+
+  const res = await fetch(apiUrl(`/api/v1/admin/resources${suffix}`), {
+    headers: authHeaders(bearerToken),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to load resources'))
+  const json = (await res.json()) as PaginatedResourcesResponse
+  return {
+    data: Array.isArray(json?.data) ? json.data : [],
+    meta: json?.meta,
+  }
+}
+
+export async function deleteResourceCategory(
+  id: number,
+  bearerToken: string,
+): Promise<void> {
+  const res = await fetch(apiUrl(`/api/v1/admin/resources/categories/${id}`), {
+    method: 'DELETE',
+    headers: authHeaders(bearerToken),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to delete category'))
+  invalidateResourceCache('meta:categories:')
+  invalidateResourceCache('catalog:')
+}
+
+export async function deleteAcademicTerm(
+  id: number,
+  bearerToken: string,
+): Promise<void> {
+  const res = await fetch(apiUrl(`/api/v1/admin/resources/terms/${id}`), {
+    method: 'DELETE',
+    headers: authHeaders(bearerToken),
+  })
+  if (!res.ok) throw new Error(await parseError(res, 'Failed to delete term'))
+  invalidateResourceCache('meta:terms:')
+  invalidateResourceCache('catalog:')
+}
