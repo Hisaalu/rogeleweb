@@ -88,32 +88,34 @@ function SidebarBody({
 
 export function AdminSidebar({
   collapsed,
-  mobileOpen,
-  onClose,
   onToggleCollapsed,
 }: {
   collapsed: boolean
-  mobileOpen: boolean
-  onClose: () => void
+  mobileOpen?: boolean
+  onClose?: () => void
   onToggleCollapsed: () => void
 }) {
-  const mounted = useMountTransition(mobileOpen)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const mounted = useMountTransition(mobileDrawerOpen)
   const drawerRef = useRef<HTMLDivElement>(null)
   const isDark = useIsDark()
   const branding = useBranding()
-
   const surface = buildSurface(branding.colorPrimary, isDark)
 
+  const closeMobileDrawer = () => setMobileDrawerOpen(false)
+
   useEffect(() => {
-    if (!mobileOpen) return
+    if (!mobileDrawerOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    
-    drawerRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus()
+
+    drawerRef.current
+      ?.querySelector<HTMLElement>('a[href], button:not([disabled])')
+      ?.focus()
 
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        onClose()
+        closeMobileDrawer()
         return
       }
       if (e.key !== 'Tab' || !drawerRef.current) return
@@ -137,10 +139,66 @@ export function AdminSidebar({
       document.body.style.overflow = prev
       document.removeEventListener('keydown', onKey)
     }
-  }, [mobileOpen, onClose])
+  }, [mobileDrawerOpen])
 
   return (
     <>
+      {/* Mobile / small screens: always-visible icon rail; top Menu button opens full sidebar */}
+      <aside
+        aria-label="Admin navigation"
+        className="fixed inset-y-0 left-0 z-40 flex w-16 flex-col border-r border-border bg-card shadow-sm lg:hidden"
+        style={surface}
+      >
+        <div className="flex h-16 shrink-0 items-center justify-center border-b border-border">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+            aria-label="Open sidebar"
+          >
+            <Menu size={20} />
+          </button>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <AdminSidebarNav collapsed />
+        </div>
+      </aside>
+
+      {/* Mobile slide-over drawer matching desktop expanded sidebar */}
+      {mounted && (
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
+        >
+          <div
+            className={cn(
+              'fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300',
+              mobileDrawerOpen ? 'opacity-100' : 'opacity-0',
+            )}
+            onClick={closeMobileDrawer}
+            aria-hidden="true"
+          />
+
+          <aside
+            ref={drawerRef}
+            className={cn(
+              'relative flex w-72 max-w-[80vw] flex-col border-r border-border bg-card shadow-2xl transition-transform duration-300 ease-in-out',
+              mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full',
+            )}
+            style={surface}
+          >
+            <SidebarBody
+              collapsed={false}
+              onNavigate={closeMobileDrawer}
+              onToggleCollapsed={closeMobileDrawer}
+            />
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop: collapsible sidebar */}
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-card shadow-sm transition-[width] duration-200 lg:flex',
@@ -153,46 +211,6 @@ export function AdminSidebar({
           onToggleCollapsed={onToggleCollapsed}
         />
       </aside>
-
-      {mounted && (
-        <div
-          className="fixed inset-0 z-50 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Admin navigation"
-        >
-          <div
-            className={cn(
-              'fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300',
-              mobileOpen ? 'opacity-100' : 'opacity-0',
-            )}
-            onClick={onClose}
-            aria-hidden="true"
-          />
-
-          <aside
-            ref={drawerRef}
-            className={cn(
-              'relative flex w-full max-w-[280px] flex-col bg-card shadow-2xl transition-transform duration-300 ease-in-out',
-              mobileOpen ? 'translate-x-0' : '-translate-x-full',
-            )}
-            style={surface}
-          >
-            <div className="flex h-16 items-center border-b border-border px-4">
-              <Link
-                href="/admin"
-                onClick={onClose}
-                className="rounded-md transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-              >
-                <BrandLogo size={32} />
-              </Link>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col">
-              <AdminSidebarNav onNavigate={onClose} />
-            </div>
-          </aside>
-        </div>
-      )}
     </>
   )
 }

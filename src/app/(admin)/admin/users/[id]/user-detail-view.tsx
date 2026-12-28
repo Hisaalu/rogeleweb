@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'nextjs-toploader/app'
-import { ArrowLeft } from 'lucide-react'
+import { PageHeader } from '@/components/layout/page-header'
 import type {
   AdminUser,
   Class,
@@ -28,46 +27,28 @@ export function UserDetailView({
   attempts: QuizAttempt[]
   submissions: HomeworkSubmission[]
 }) {
-  const router = useRouter()
   const [user, setUser] = useState<AdminUser>(initialUser)
 
   return (
-    <div className="space-y-6">
-      <div className="relative flex items-center justify-center py-2">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Go back"
-          className="absolute left-0 inline-flex items-center gap-1.5 rounded-full p-1.5 text-2xl font-bold text-foreground transition hover:bg-muted hover:opacity-100 sm:text-3xl"
-        >
-          <ArrowLeft size={26} className="shrink-0" />
-          <span className="sr-only">Go back</span>
-        </button>
+    <>
+      <PageHeader title="User Profile" fallbackHref="/admin/users" />
 
-        <div className="text-center">
-          <h1 className="text-xl font-bold sm:text-2xl lg:text-3xl">
-            User Profile
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage this user&apos;s account.
-          </p>
+      <div className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-6">
+            <UserProfileCard user={user} classes={classes} />
+            <UserActionsCard user={user} onChange={setUser} />
+          </div>
+
+          <div className="space-y-6 lg:col-span-2">
+            <UserEditForm user={user} classes={classes} onChange={setUser} />
+            <UserSubscriptionCard userId={user.id} />
+            <UserPaymentsCard userId={user.id} />
+            <UserAttemptsCard attempts={attempts} />
+            <UserSubmissionsCard submissions={submissions} />
+          </div>
         </div>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6">
-          <UserProfileCard user={user} classes={classes} />
-          <UserActionsCard user={user} onChange={setUser} />
-        </div>
-
-        <div className="space-y-6 lg:col-span-2">
-          <UserEditForm user={user} classes={classes} onChange={setUser} />
-          <UserSubscriptionCard userId={user.id} />
-          <UserPaymentsCard userId={user.id} />
-          <UserAttemptsCard attempts={attempts} />
-          <UserSubmissionsCard submissions={submissions} />
-        </div>
-      </div>
-    </div>
+    </>
   )
 }
