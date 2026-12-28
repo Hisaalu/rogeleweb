@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Card } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { AdminOverview } from '@/types/admin'
 import type {
   AtRiskData,
@@ -15,7 +15,6 @@ import type {
   RevenueSeries,
   ScoreDistribution,
 } from '@/lib/analytics.client'
-import { KpiCards } from './components/kpi-cards'
 import { PlatformKpiCards } from './components/platform-kpi-cards'
 import { EnrollmentChart } from './components/enrollment-chart'
 import { RevenueChart } from './components/revenue-chart'
@@ -39,33 +38,19 @@ export interface AnalyticsData {
 const TAB_KEYS = ['overview', 'growth', 'revenue', 'content', 'engagement', 'risk'] as const
 type TabKey = (typeof TAB_KEYS)[number]
 
+const CONTENT_ITEMS = [
+  { key: 'total_classes', label: 'Classes', href: '/admin/classes' },
+  { key: 'total_subjects', label: 'Subjects', href: '/admin/subjects' },
+  { key: 'total_lessons', label: 'Lessons', href: '/admin/lessons' },
+  { key: 'total_quizzes', label: 'Quizzes', href: '/admin/quizzes' },
+  { key: 'total_homework', label: 'Homework', href: '/admin/homework' },
+] as const
+
 function AllTimeChip() {
   return (
     <Badge tone="default" aria-label="Not affected by date filter">
       All-time
     </Badge>
-  )
-}
-
-function ContentTile({
-  label,
-  value,
-  href,
-}: {
-  label: string
-  value: string
-  href: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-    >
-      <div className="rounded-sm border border-border bg-card p-4 transition-shadow hover:shadow-md">
-        <p className="text-xs tracking-wide text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
-      </div>
-    </Link>
   )
 }
 
@@ -120,7 +105,7 @@ export function AnalyticsView({
       <div className="flex flex-col items-center text-center">
         <h1 className="text-2xl font-bold sm:text-3xl">Analytics</h1>
         <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-          Full platform insights. Range: {rangeLabel}.
+          Platform insights · Range: {rangeLabel}
         </p>
       </div>
 
@@ -135,7 +120,7 @@ export function AnalyticsView({
       <PlatformKpiCards overview={overview} data={data} />
 
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="w-full justify-start sm:w-auto">
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="growth">Growth</TabsTrigger>
           <TabsTrigger value="revenue">Revenue</TabsTrigger>
@@ -145,14 +130,13 @@ export function AnalyticsView({
         </TabsList>
 
         <TabsContent value="overview" className="mt-6 space-y-6">
-          <KpiCards data={data} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             <EnrollmentChart data={data.enrollment} />
             <RevenueChart data={data.revenue} />
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             <div className="space-y-2">
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex justify-end">
                 <AllTimeChip />
               </div>
               <ScoreDistributionChart data={data.scores} />
@@ -163,13 +147,14 @@ export function AnalyticsView({
 
         <TabsContent value="growth" className="mt-6 space-y-6">
           <EnrollmentChart data={data.enrollment} />
+          <RetentionTable data={data.retention} />
         </TabsContent>
 
         <TabsContent value="revenue" className="mt-6 space-y-6">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             <RevenueChart data={data.revenue} />
             <div className="space-y-2">
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex justify-end">
                 <AllTimeChip />
               </div>
               <ForecastChart data={data.forecast} />
@@ -178,13 +163,29 @@ export function AnalyticsView({
         </TabsContent>
 
         <TabsContent value="content" className="mt-6 space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            <ContentTile label="Classes" value={String(overview?.total_classes ?? 0)} href="/admin/classes" />
-            <ContentTile label="Subjects" value={String(overview?.total_subjects ?? 0)} href="/admin/subjects" />
-            <ContentTile label="Lessons" value={String(overview?.total_lessons ?? 0)} href="/admin/lessons" />
-            <ContentTile label="Homework" value={String(overview?.total_homework ?? 0)} href="/admin/homework" />
-            <ContentTile label="Quizzes" value={String(overview?.total_quizzes ?? 0)} href="/admin/quizzes" />
-          </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <div>
+                <CardTitle>Academic catalog</CardTitle>
+                <CardDescription>Jump to any area to manage records</CardDescription>
+              </div>
+              <AllTimeChip />
+            </CardHeader>
+            <CardContent className="divide-y divide-border p-0">
+              {CONTENT_ITEMS.map(({ key, label, href }) => (
+                <Link
+                  key={key}
+                  href={href}
+                  className="flex items-center justify-between px-6 py-4 transition-colors hover:bg-muted/40"
+                >
+                  <span className="font-medium text-foreground">{label}</span>
+                  <span className="text-lg font-bold tabular-nums text-foreground">
+                    {overview?.[key] ?? 0}
+                  </span>
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="engagement" className="mt-6 space-y-6">
@@ -193,7 +194,7 @@ export function AnalyticsView({
         </TabsContent>
 
         <TabsContent value="risk" className="mt-6 space-y-6">
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex justify-end">
             <AllTimeChip />
           </div>
           <AtRiskTable data={data.atRisk} />
