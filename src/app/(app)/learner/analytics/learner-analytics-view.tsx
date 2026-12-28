@@ -1,3 +1,4 @@
+// src/app/(learner)/learner/analytics/learner-analytics-view.tsx
 'use client'
 
 import React, { useMemo, useState } from 'react'
@@ -13,6 +14,7 @@ import {
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast-provider'
 import { PremiumGate } from '@/components/premium-gate'
 import { KpiCard } from './components/kpi-card'
@@ -193,30 +195,28 @@ export function LearnerAnalyticsView({
       />
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <section className="relative overflow-hidden rounded-sm border border-border bg-card transition-shadow hover:shadow-md">
-          <div className="relative flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground sm:justify-start">
-                <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-3 py-1">
-                  <Calendar size={12} />
-                  {safeData.from}
-                  <span className="text-muted-foreground/60">→</span>
-                  {safeData.to}
+        <Card className="overflow-hidden transition-shadow hover:shadow-md">
+          <div className="flex flex-row items-center justify-between gap-2 p-3.5 sm:gap-3 sm:p-5">
+            <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 text-xs text-muted-foreground sm:gap-2">
+              <Badge tone="default" className="min-w-0 max-w-full overflow-hidden">
+                <span className="inline-flex min-w-0 items-center gap-1 truncate whitespace-nowrap sm:gap-1.5">
+                  <Calendar size={12} className="shrink-0" />
+                  <span className="truncate">{safeData.from}</span>
+                  <span className="shrink-0 text-muted-foreground/60">→</span>
+                  <span className="truncate">{safeData.to}</span>
                 </span>
-                <Badge tone={badge.tone} title="Current subscription status">
-                  <span className="inline-flex items-center gap-1">
-                    {isSubscribed && <Rocket size={12} />}
-                    <span>{badge.label}</span>
-                  </span>
-                </Badge>
-              </div>
+              </Badge>
+              <Badge tone={badge.tone} title="Current subscription status" className="shrink-0">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  {isSubscribed && <Rocket size={12} className="shrink-0" />}
+                  <span>{badge.label}</span>
+                </span>
+              </Badge>
             </div>
           </div>
-        </section>
+        </Card>
 
-        <div className="rounded-sm border border-border bg-card p-1">
-          <DateFilterBar busy={fetching} />
-        </div>
+        <DateFilterBar busy={fetching} />
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Link href="/learner/homework" className="block transition hover:-translate-y-0.5">
