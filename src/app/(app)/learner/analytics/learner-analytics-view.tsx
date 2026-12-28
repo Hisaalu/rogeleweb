@@ -180,7 +180,7 @@ export function LearnerAnalyticsView({
         fallbackHref="/learner/dashboard"
         action={
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={handleExport}
             disabled={busy}
             aria-label="Export analytics as CSV"
